@@ -56,12 +56,23 @@ def sort_tiles(alphagram, order='alpha'):
     else:  
         return alphagram
 
-def _annotate_definition(definition: str, lexicon_lookup: dict) -> str:
-    def replace(match):
+def _annotate_definition(definition: str, lexicon_lookup: dict, headword: str) -> str:
+    def word_sym(match):
         word = match.group(0)
-        sym = lexicon_lookup.get(word, "")
-        return word + sym
-    return re.sub(r'[A-Z]{2,}', replace, definition)
+        return word + lexicon_lookup.get(word, "")
+
+    def suffix_sym(match):
+        # "-ING" on EMBROIL stands for EMBROILING, so it takes EMBROILING's symbol.
+        return match.group(0) + lexicon_lookup.get(headword + match.group(1), "")
+
+    def bracket(match):
+        return re.sub(r'(?<!\w)-([A-Z]+)(?!\w)', suffix_sym, match.group(0))
+
+    # Standalone words. Suffixes like "-ING" are matched separately below, so
+    # they get the symbol of the word they form, not that of the word ING.
+    annotated = re.sub(r'(?<![-\w])[A-Z]{2,}(?!\w)', word_sym, definition)
+    # Suffixes in the inflection list, e.g. "[v -ED, -ING, -S]".
+    return re.sub(r'\[[^\]]*\]', bracket, annotated)
 
 def build_cards(input_file, db_path, tile_order='alpha', show_lexicon_symbols=False):
     alphagrams = extract_alphagrams_from_file(input_file)
@@ -330,7 +341,7 @@ def build_card_data(db_conn, alphagram_list, tile_order='alpha', show_lexicon_sy
             front_hooks_disp = _esc(front_hooks or "")
             back_hooks_disp  = _esc(back_hooks or "")
             word_disp        = _esc(display_word)
-            annotated_def     = _annotate_definition(definition, lexicon_lookup) if show_lexicon_symbols else definition
+            annotated_def     = _annotate_definition(definition, lexicon_lookup, word) if show_lexicon_symbols else definition
             def_disp         = _esc(annotated_def)
 
 
