@@ -1,4 +1,5 @@
 import sqlite3
+from html import escape
 from .common import make_deck_id, parse_definition, POS_MAP
 import os
 import genanki
@@ -27,22 +28,10 @@ def parse_file(filepath, db_path):
             results = cursor.fetchall()
 
             for word, is_front_hook, is_back_hook, front_hooks, back_hooks, def_text in results:
-                # Add inner hook markers
-                display_word = word
-                if is_front_hook:
-                    display_word = '·' + display_word
-                if is_back_hook:
-                    display_word = display_word + '·'
-
-                # Add outer front/back hooks 
-                question_parts = []
-                if front_hooks:
-                    question_parts.append(front_hooks)
-                question_parts.append(display_word)
-                if back_hooks:
-                    question_parts.append(back_hooks)
-
-                question = " ".join(question_parts)
+                # The front shows only the word, so the hooks don't give the answer away.
+                # They go on the back, above the definition.
+                question = word
+                hooks_line = build_hooks_line(word, is_front_hook, is_back_hook, front_hooks, back_hooks)
 
                 # Tag part of speech for each definition and alt spellings
                 tags = set()
@@ -62,11 +51,43 @@ def parse_file(filepath, db_path):
                     tags.add("inner_hook")
 
                 cards[question] = {
+                    "hooks_line": hooks_line,
                     "answer": def_text,
                     "tags": sorted(tags)
                 }
 
     return cards
+
+
+def build_hooks_line(word, is_front_hook, is_back_hook, front_hooks, back_hooks):
+    """HTML for 'front hooks ·WORD· back hooks', with · marking inner hooks."""
+    display_word = word
+    if is_front_hook:
+        display_word = '·' + display_word
+    if is_back_hook:
+        display_word = display_word + '·'
+    return (
+        "<div class='hooks-line'>"
+        f"<span class='front-hooks'>{escape(front_hooks or '')}</span>"
+        f"<span class='hooked-word'>{escape(display_word)}</span>"
+        f"<span class='back-hooks'>{escape(back_hooks or '')}</span>"
+        "</div>"
+    )
+
+
+STUDYCADE_NEIGHBORHOOD_URL = "https://www.studycade.com/neighborhood"
+
+
+def front_template():
+    """Front of the card: the word, linked to its Neighborhood on Studycade (like the tiles on Anagrams cards)."""
+    return f"<a class='word-link' href='{STUDYCADE_NEIGHBORHOOD_URL}?query={{{{text:Question}}}}'>{{{{Question}}}}</a>"
+
+
+def build_answer_html(data):
+    # Back of card: the word with its hooks as the main line, then the definition
+    # underneath. The divider carries id="answer" so Anki scrolls to it on long cards.
+    return (data["hooks_line"] + "<hr id='answer'>"
+            + f"<div class='definition-answer'>{data['answer']}</div>")
 
 def write_csv_for_anki(cards: dict, deck_name: str, save_folder: str | None = None) -> str:
     """
@@ -86,8 +107,7 @@ def write_csv_for_anki(cards: dict, deck_name: str, save_folder: str | None = No
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, quoting=csv.QUOTE_ALL)
         for question, data in items:
-            wrapped_answer = f"<div class='definition-answer'>{data['answer']}</div>"
-            w.writerow([question, wrapped_answer])
+            w.writerow([question, build_answer_html(data)])
 
     print(f"CSV saved to: {csv_path}")
     return csv_path
@@ -110,8 +130,9 @@ def create_anki_deck(cards, deck_name, save_folder=None, use_custom_css=False):
         fields=[{'name': 'Question'}, {'name': 'Answer'}],
         templates=[{
             'name': 'Card 1',
-            'qfmt': '{{Question}}',
-            'afmt': '{{FrontSide}}<hr id="answer"><div class={{Tags}}>{{Answer}}</div>'
+            'qfmt': front_template(),
+            # The back replaces the front's plain word with the hooked word, so the word isn't shown twice
+            'afmt': '<div class="definition-back {{Tags}}">{{Answer}}</div>'
         }],
         css=custom_defs_css() if use_custom_css else default_defs_css()
     )
@@ -119,10 +140,9 @@ def create_anki_deck(cards, deck_name, save_folder=None, use_custom_css=False):
     deck = genanki.Deck(deck_id, deck_name)
 
     for word, data in cards.items():
-        wrapped_answer = f"<div class='definition-answer'>{data['answer']}</div>"
         note = genanki.Note(
             model=model,
-            fields=[word, wrapped_answer],
+            fields=[word, build_answer_html(data)],
             tags=data['tags']
         )
         deck.add_note(note)

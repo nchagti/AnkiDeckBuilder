@@ -5,11 +5,15 @@ Build study decks using Anki — the most flexible, customizable, and intelligen
 ## Table of Contents
 
 - [Why Anki?](#why-anki)
-- [Running the Anki Deck Builder](#running-the-anki-deck-builder)
-- [Getting the Most Out of Anki](#getting-the-most-out-of-anki)
-- [Creating Anki Decks](#creating-anki-decks)
-- [CLI Parameters](#cli-parameters)
+- [Using Premade CSW24 Decks](#using-premade-csw24-decks)
+- [Making Your Own Decks](#making-your-own-decks)
+  - [Using the command line](#using-the-command-line)
 - [Importing your Cardbox from Zyzzyva/Xerafin](#importing-your-cardbox-from-zyzzyvaxerafin)
+- [Customizing Your Decks](#customizing-your-decks)
+  - [Finding cards with tags](#finding-cards-with-tags)
+  - [Searching and sorting by field](#searching-and-sorting-by-field)
+  - [Example: prioritize high-probability bingos and JQXZ words](#example-prioritize-high-probability-bingos-and-jqxz-words)
+  - [Appearance and study settings](#appearance-and-study-settings)
 
 
 ## Why Anki?
@@ -17,136 +21,114 @@ Build study decks using Anki — the most flexible, customizable, and intelligen
 **Anki** combines the **best of the three major study tools** word game players already use:
 
 1. It has a **Desktop** & **Mobile** app like **Zyzzyva**, so you can keep studying offline.
-2. Like **Xerafin**, you can study on a **web-based interface** like AnkiWeb so you don't have to download an app—*and* Anki will **automatically schedule** what you have to study next so you don't have to manually add new words to your cardbox every week. 
+2. Like **Xerafin**, you can study on a **web-based interface** called AnkiWeb so you don't have to download an app—*and* Anki will **automatically schedule** what you have to study next so you don't have to manually add new words to your cardbox every week. 
 3. Anki's **FSRS algorithm** was the original inspiration behind **WordVault** *and* features an optimizer that uses machine learning to learn your memory patterns and to find parameters that best fit your review history  
 
 If that's not enough, unlike other tools:
 * Anki lets you upload **100k+ questions** per deck (so you can add the *entire dictionary* to your cardbox).
 * Using the Anki Deck Builder, you can study **anagrams, leave values, *and* definitions**.
-* The Anagrams Deck mobilizes [Anki's superpowered search feature](https://docs.ankiweb.net/searching.html), allowing you to search for *hyper-specific queries* like "all top 5000 probability 7-letter words that have only one anagram and are also nouns" **on your phone**. In this case, you'd search for ``tag:len7::prob::1-5000 tag:anagrams_1 tag:noun``.
+* The Anagrams Deck mobilizes [Anki's superpowered search feature](https://docs.ankiweb.net/searching.html), allowing you to search for *hyper-specific queries* like "all top 5000 probability 7-letter words that have only one anagram and are also nouns" **on your phone**. In this case, you'd search for ``tag:len7::prob::1-5000 tag:anagrams_1 tag:noun``. See [Customizing Your Decks](#customizing-your-decks) for more searches like this.
 
-## Running the Anki Deck Builder
-There are a few ways to run the deck builder on your computer.
+## Using Premade CSW24 Decks
 
- ### Windows
-   You have three options:
+Getting started with Anki is fast and easy.
 
-   - **Executable (recommended)**:  
-     Download the zipped file from the [latest Release](https://github.com/nchagti/AnkiDeckBuilder/releases), and **extract** the folder `Anki_Deck_Builder` to an accessible location (like your Downloads folder).  
+### Step 1: Set up Anki
 
-     From inside the extracted `Anki_Deck_Builder` folder, double-click `Anki_Deck_Builder.exe`.
+1. Create a [free AnkiWeb account](https://ankiweb.net/account/signup).
+2. Download Anki for free on your [desktop](https://apps.ankiweb.net/) and/or your phone.*
 
-     > **Important**: Make sure to *extract the entire* Anki_Deck_Builder *folder.* The .exe **will not run** without the _internal folder (which is bundled inside Anki_Deck_Builder).
+> \***On iPhone or iPad**, AnkiMobile is a one-time $25 payment. If you'd rather not purchase it, you can use Anki on your desktop to import decks and then study on your phone at [AnkiWeb](https://ankiweb.net/). AnkiWeb lacks some features, though, so you won't get all the customization options.
 
-   - **Source GUI**:  
-     Clone this repo and double-click `gui_deck_builder.py`.  
-  
-   - Use the **command-line interface** (CLI):
-      > Note: See the [CLI Parameters](#cli-parameters) section for a full breakdown of required and optional arguments to run ``cli_deck_builder.py``.
+### Step 2: Download a deck
 
-   ### macOS and Linux
-  You have two options:
-   - **Source GUI**:        
-      Clone the repo and double-click `gui_deck_builder.py`.
-      > Note: This presumes you have the TK App installed
+Find the row that describes you:
 
-   - Use the **command-line interface** (CLI):
+| You are... | Download |
+| --- | --- |
+| **New to Anki** and a **beginner/intermediate** CSW player | One of the [Beginner-Intermediate collection packages](https://github.com/nchagti/AnkiDeckBuilder/tree/main/Sample_Anki_Decks/CSW24_Anagrams_decks/Beginner-Intermediate%20Collection%20Packages) (`.colpkg`) |
+| **New to Anki** and an **expert** CSW player | One of the [Expert collection packages](https://github.com/nchagti/AnkiDeckBuilder/tree/main/Sample_Anki_Decks/CSW24_Anagrams_decks/Experts%20Decks%20Collection%20Packages) (`.colpkg`) |
+| **Already using Anki** for other decks | One of the [individual decks](https://github.com/nchagti/AnkiDeckBuilder/tree/main/Sample_Anki_Decks/CSW24_Anagrams_decks/Individual%20decks) (`.apkg`). After importing it, **turn on FSRS** in the deck's options. |
+| An **NWL/WOW** player | There are no premade decks yet, but you can [make your own](#making-your-own-decks). |
 
-     > Note: See the [CLI Parameters](#cli-parameters) section for a full breakdown of required and optional arguments to run ``cli_deck_builder.py``.
+Each folder has the same deck in three tile orders: alphabetical, consonants first, or vowels first. Pick the one you prefer.
 
+> [!WARNING]
+> **If you already have decks in Anki, don't import a `.colpkg` file.** A collection package replaces your entire collection, so you would lose all your other decks. Use one of the individual decks (`.apkg`) instead.
 
-## Getting the most out of Anki
+### Step 3: Import the deck into Anki
 
-### 1. Main Decks, Subdecks, and Filtering
+- **Desktop**: In Anki, click **Import File** and choose the file you downloaded.
+- **Android**: When the download finishes, your phone will give you the option to open the file in AnkiDroid.
+- **iPhone or iPad**: Open your Downloads folder in the Files app and tap the file to open it in AnkiMobile.
 
-Since the FSRS is best trained on a global context, it is a good idea to **create a Main Deck** with a *lot* of questions and, within that Main Deck, **multiple subdecks** with different types of questions. 
+Tada! The words now come at you in the order that you're supposed to learn them. Refer to [Customizing Your Decks](#customizing-your-decks) for tips on how to use the tags or the Fields to make specific decks, the Styling section to customize the cards to your liking, and the Study Options to change how often/how many of each type of card you get!
 
-The Anki Deck Builder **automatically generates tags and fields** for each deck type, allowing you to filter questions using Anki's powerful search tool for targeted study.
+You can even migrate your Zyzzyva and Xerafin cardbox progress by following [these steps](#importing-your-cardbox-from-zyzzyvaxerafin).
 
-- **Subdecks — Prioritize what you study**:
-    - Use the tags or fields to create subdecks including subsets of words that you want to focus on.
-        - **For example**, if you know you want to learn the top 1000 probability 7- and 8-letter bingos and JQXZ words, but you want to prioritize the bingos, then you can use the tags to create three subdecks within your Main Deck: one with the bingos, one with the JQXZ words, and one with all other words in your Main Deck.
-    
-- **Fields by deck type**: Use these fields to search, filter or sort your decks
-   - *Anagrams Deck*: question, answer, front hooks, back hooks, length, number of anagrams, number of vowels, number of unique letters, point value, probability orders, playability orders, number of anagrams, probability sort key, playability sort key
-   - *Leaves Deck*: leave, leave value, leave value range 
-   - *Definitions Deck*: word, definition 
-   
-- **Tags by deck type**: Use these tags to search and filter your decks
-   - *Anagrams Deck*: length, number of anagrams, number of vowels, probability order (individual), probabliity order (range), playability order (individual), playability order (range), part of speech, alternate spelling, contains JQXZ, High Fives, vowel dumps, consonant dumps 
-   - *Leaves Deck*: length, number of blanks, leave value range 
-   - *Definitions Deck*: part of speech, alternate spellings, inner hook 
+> **Tip**: While you study, click the tiles on the front of a card to open that alphagram's Neighborhood on [Studycade](https://www.studycade.com).
 
-### 2. Visual and Algorithmic Customizability
+## Making Your Own Decks
 
-Customize the **appearance**, **behavior** and **organization** of your study decks:
+The Anki Deck Builder turns a list of words or alphagrams into an Anki deck. It can make three types of decks:
 
-* **Visuals**:
+- **Anagrams**: the usual flashcards where you test yourself on the anagrams for each alphagram.
+- **Definitions**: test yourself on word definitions.
+- **Leaves**: test yourself on leave values.
 
-  - The Anki Deck Builder provides **Zyzzyva-style formatting by default**
-  - It also includes **optional color-coding** for 
-      - Alphagram answers by anagram count
-      - Leaves by the leave-value range, and
-      - (soon) Definitions by part of speech
-  
-  - The Anki app lets you easily **customize fonts, colors, and highlights** — no coding required!
+> In the Anagrams and Definitions decks, click the tiles or the word on the front of the card to wander through its Neighborhood on [Studycade](https://www.studycade.com).
 
-* **Review Behavior**:
+### Step 1: Install the Anki Deck Builder
 
-  * With Anki, you can **control how many words you want to study** every day, just today, or by each deck 
-  * You can even set **different schedules** for each day of the week (e.g., fewer cards on weekends)!
-  * You won't be penalized for missing a day or week of studying — the FSRS will **automatically reschedule** your due cards (though you can increase your limit for the day to work through them)
+First, [set up Anki](#step-1-set-up-anki) if you haven't already. Then:
 
-* **Organization**:
-  * Create your own tags and use the hierarchical tags (`category::subcategory`) to keep decks organized
-  * Use subdecks to categorize *types* of questions and prioritize them as you see fit (e.g. more top probable bingos than JQXZ words)
-  * Use flags to mark questions that you want to come back to later
+- **Windows (recommended)**: Download the zip from the [latest Release](https://github.com/nchagti/AnkiDeckBuilder/releases) and **extract** the `Anki_Deck_Builder` folder to an accessible location (like your Downloads folder). From inside the extracted folder, double-click `Anki_Deck_Builder.exe`.
 
+  > **Important**: Make sure to *extract the entire* `Anki_Deck_Builder` *folder.* The .exe **will not run** without the `_internal` folder bundled inside it.
 
+- **Windows, macOS and Linux, from source**: Clone this repo and double-click `gui_deck_builder.py`.
+  > Note: This presumes you have Python with Tk installed.
 
+- **Command line**: see [Using the command line](#using-the-command-line).
 
-## Creating Anki Decks
+### Step 2: Gather your word list and lexicon database
 
-It's pretty simple to create your own deck. To create [the deck from the example above](#1-main-decks-subdecks-and-filtering), follow these steps: 
-1. Create a text file with all words you want to study. This will be the content of your Main Deck, so you should include *all* the words you want to study. 
-2. Run the [Anki Deck Builder](#running-the-anki-deck-builder).
+- **Word list**: For Anagrams and Definitions decks, make a `.txt` file with one word or alphagram per line. For Leaves decks, use a `.csv` or `.jqz` file of leaves and their values.
 
-3. Upload your `.txt` file with with one alphagram or word per line and your lexicon database (`.db`) file. 
+  Include *all* the words you want to study, even ones you'll get to much later. This becomes your Main Deck, which you can split into subdecks afterwards (see [Customizing Your Decks](#customizing-your-decks)).
 
-   I recommend using the [2nd ed. CSW24 Crowdsourced Definitions](https://github.com/jvc56/CrowdsourcedDefs/blob/main/editions/2/CSW24.zip), but you can find your preferred lexicon database file in the following common locations:
+- **Lexicon database** (`.db`, for Anagrams and Definitions decks): I recommend the [2nd ed. CSW24 Crowdsourced Definitions](https://github.com/jvc56/CrowdsourcedDefs/blob/main/editions/2/CSW24.zip), but you can also  find lexicon database files in Zyzzyva. Common locations:
     - Windows (Collins Zyzzyva): `C:\Users\<your name>\.collinszyzzyva\lexicons`
     - Windows (NASPA Zyzzyva): `C:\Users\<your name>\Zyzzyva\lexicons`
     - MacOS and Linux (Collins Zyzzyva): `~/.collinszyzzyva/lexicons`
-    - MacOS and Linux (NASPA Zyzzyva): ```~/Zyzzyva/lexicons```
-  
-4. Choose if you would like the custom color-coding by number of anagrams, your tile-order, if you want lexicon symbols, the location where you'd like to save your Anki deck, and the output file format (`.apkg`). Click `Create Deck`. This will generate your Anki deck. 
-    > You will not need to use the CSV output unless you're making changes to the contents of your pre-existing cards
-        
-5. Open Anki on your computer, click `Import File`, and choose the deck (`.apkg`) that you just generated. 
+    - MacOS and Linux (NASPA Zyzzyva): `~/Zyzzyva/lexicons`
 
-6. **After** importing your Main Deck, click `Create Deck`. Name this deck `<YourMainDeckName>::<FirstSubdeckName>`. This will create an empty subdeck for your Main Deck. 
+### Step 3: Create the deck
 
-7. Select your Main deck and click on Browse. In the search field, use the tags or fields to start filtering your deck. In this case, use the following search: `deck:<YourMainDeckName> tag:len7::prob::1-1000 OR tag:len7::prob::1001-1500 OR tag:len8::prob::1-1000 OR tag:len8::prob::1001-1500`
+1. Open the Anki Deck Builder. In the **Create Deck** tab, enter a deck name and choose the deck type.
+2. Choose your options:
+    - **Color-coding**: by number of anagrams (Anagrams), leave value (Leaves) or part of speech (Definitions).
+    - **Tile order** (Anagrams): alphabetical, consonants first or vowels first.
+    - **Back of card** (Anagrams): probability/playability order, definitions, front hooks, back hooks, inner hooks and lexicon symbols. Everything but lexicon symbols is on by default.
+3. Select your list of words/alphagrams and lexicon database.
+4. Optionally, choose where to save the deck. If you don't, it's saved in an `Anki Decks` folder in the working directory.
+5. Choose the output format (`.apkg` for a new deck) and click **Create Deck**. The message under the button shows where your deck was saved.
 
-8. Select all questions (`Ctrl + A` on Windows or `Cmd + A` on MacOS), right click on the questions, and click `Change Deck`. Choose the subdeck that you just created to move all top 1000 probable 7 and 8-letter words into it.
+![The Create Deck tab of the Anki Deck Builder](docs/images/gui_create_deck.png)
 
-9. Repeat steps 6-8 to create a **separate** subdeck for your JQXZ words. In the search bar, use the query `deck:<YourMainDeckName> tag:len*::jqxz` to find all JQXZ words of all lengths. Move them to your second subdeck.
+> You will not need to use the CSV output unless you're making changes to the contents of your pre-existing cards.
 
-10. Repeat steps 6-8 to create a third, **separate** subdeck for all other words in your deck. In the search bar, use the query `deck:<YourMainDeckName> -deck:<FirstSubdeckName> -deck:<SecondSubdeckName>`. Move all of these words to your third subdeck. 
+### Step 4: Import your deck into Anki
 
-    For example, if your Main Deck is called `Anagrams`, your first subdeck is called `High_Prob_Bingos`, your second subdeck is called `JQXZ_words` and your third subdeck is called `Everything_Else`, then your search query would be `deck:Anagrams -deck:High_Prob_Bingos -deck:JQXZ_words`.
+Open Anki on your computer, click **Import File**, and choose the `.apkg` file you just made. That's it! 
 
-11. For each subdeck, change the daily new word limit and daily review limit, making sure that the limit for the bingos is greater than that for the JQXZ words, and the limit for the JQXZ words is greater than the limit for all other words in your third subdeck. This will ensure that you're seeing **more** high probability words than you see JQXZ words, and **more** JQXZ words than all other words.
+Adding more questions to an existing deck later? No problem. Just import another `.apkg` file with the **same deck name** to add words to it.
 
-12. Make sure that the daily new word limit and review limit for the main deck **either totals or is more than the limits for the subdecks combined**. I recommend setting the review count to 9999 (so you don't miss out on any reviews that are due) and adjusting the number of New Cards to manage the workload. Suspend low-priority words or change the daily new word limit for the subdeck with all other words to 0 until you're ready to study them. 
+Next, see [Customizing Your Decks](#customizing-your-decks) to split your deck into subdecks and choose what you study first. If you're coming from Zyzzyva or Xerafin, you can also [migrate your cardbox](#importing-your-cardbox-from-zyzzyvaxerafin).
 
+### Using the command line
 
-Adding more questions to existing decks later? No problem. Just import another `.apkg` file using the **same Deck name** to append words to an existing deck.
-
-## CLI Parameters
-
-Here’s a breakdown of the available arguments for `cli_deck_builder.py`:
-
+You can also build decks with `cli_deck_builder.py`. Here's a breakdown of its arguments:
 
 | Shortform | Longform          | Required  | Default      | Description                                                                                            |
 | ----- | ------------- | --------- | ------------ | ------------------------------------------------------------------------------------------------------ |
@@ -159,6 +141,11 @@ Here’s a breakdown of the available arguments for `cli_deck_builder.py`:
 | —     | `--lexicon-symbols` | No  | `False`      | Show lexicon symbols on anagram cards. Requires the `lexicon_symbols` column to be pre-populated in your `.db` file. Ignored for other deck types. |
 | `-o`  | `--output`    | No        | `Anki Decks`  | Output folder for generated files. ``Anki Decks`` folder created in working directory if no output path is provided.                                                                     |
 | `-f`  | `--format`    | No        | `apkg`       | Output format: `apkg` (default), `csv`, or `both`.                                                     |
+| —     | `--no-order`  | No        | `False`      | Anagrams deck: hide the probability/playability order on the back of the card.                        |
+| —     | `--no-front-hooks` | No   | `False`      | Anagrams deck: hide front hooks on the back of the card.                                               |
+| —     | `--no-back-hooks` | No    | `False`      | Anagrams deck: hide back hooks on the back of the card.                                                |
+| —     | `--no-inner-hooks` | No   | `False`      | Anagrams deck: hide the inner hook dots (`·`) on the back of the card.                                 |
+| —     | `--no-definitions` | No   | `False`      | Anagrams deck: hide definitions on the back of the card.                                               |
 
 
 
@@ -172,9 +159,151 @@ Here’s a breakdown of the available arguments for `cli_deck_builder.py`:
   python cli_deck_builder.py -i common_leaves.csv -d CommonLeaves -t leaves -o LeavesDecks
   ```
 
+- **Example**: Generate an Anagrams deck with only the words and hooks on the back (no order numbers or definitions):
+  ```
+  python cli_deck_builder.py -i words.txt -d MainDeck -t anagrams --db <path to .db file> --no-order --no-definitions
+  ```
+
 ## Importing your Cardbox from Zyzzyva/Xerafin
 
-It will eventually be possible to take your Xerafin or Zyzzyva cardbox and to import it into Anki while keeping your metadata intact.
+You can migrate your Zyzzyva and Xerafin cardbox progress into Anki. Every word in your cardbox will keep its place in your schedule. 
 
-> *Personally, I didn’t need this —  if enough people would like the Zyzzyva/Xerafin-to-Anki import feature, I might put some work into it.*
+**What you need**:
+- An Anagrams deck in Anki that includes the words in your cardbox. [Make your own](#making-your-own-decks) or use a [premade deck](#using-premade-decks). Use the same lexicon as your cardbox.
+- Your cardbox file, `Anagrams.db`, from Zyzzyva or Xerafin. In Zyzzyva, you can find it in the `quiz/data/<LEXICON>` folder (next to the `lexicons` folder listed in [Step 2](#step-2-gather-your-word-list-and-lexicon-database) of Making Your Own Decks).
+
+### How to migrate your cardbox
+
+1. **Close Anki.** The migrator writes to your Anki collection directly, and Anki can't be open while it does.
+2. Open the Anki Deck Builder and go to the **Import Cardbox** tab.
+3. Click **Select Anagrams.db** and choose your cardbox file.
+4. Click **Select collection.anki2** and choose your Anki collection. It's in the folder named after your Anki profile (e.g. `User 1`) inside Anki's data folder:
+    - Windows: `%APPDATA%\Anki2\<profile>\collection.anki2`
+    - macOS: `~/Library/Application Support/Anki2/<profile>/collection.anki2`
+    - Linux: `~/.local/share/Anki2/<profile>/collection.anki2`
+5. Choose a **Deck**. This is the name of the deck that you created in Anki which will be updated with your cardbox information.
+6. Click **Preview (no changes)**. The log lists each word in your cardbox with the schedule it will get in Anki, followed by a summary. Check that most of your cardbox was found in the deck (`Not in deck` means that there are words in your cardbox that are not in your Anki deck. If this is the case, run the Anki Deck Builder with the missing words and import the .apkg file into your Anki.).
+7. Click **Migrate Cardbox** and confirm.
+8. Open Anki and check your deck. Sync your deck (**Upload to AnkiWeb**) so that AnkiWeb and your other devices get the migrated schedule.
+
+![The Import Cardbox tab of the Anki Deck Builder after a preview](docs/images/gui_import_cardbox.png)
+
+### Heads up
+
+- **Your collection is backed up first.** Before anything changes, a copy is saved next to it as `collection.anki2.before-cardbox-migration-<date>`. To undo the migration, close Anki and put the backup back in place of `collection.anki2`.
+- **It's safe to run the migration again.** Cards you've already reviewed in Anki keep their Anki history and are not overwritten.
+- **Used an earlier version of the migration script?** Running this version resets the cards it scheduled by mistake (words that were never in your cardbox) back to new.
+
+### From the command line
+
+```
+python migrate_zyzzyva_to_anki.py --db <path to Anagrams.db> --collection <path to collection.anki2> --deck <deck name> --dry-run
+```
+`--dry-run` is the same as **Preview**: leave it off to make the changes. Add `--no-backup` to skip the backup. For an Anagrams deck that wasn't made with the Anki Deck Builder, add `--field <name>` to name the field that holds the alphagram (decks made with the Anki Deck Builder use `Alphagram`).
+
+
+## Customizing Your Decks
+
+Since FSRS is best trained on a global context, it's a good idea to **create a Main Deck** with a *lot* of questions and, within that Main Deck, **multiple subdecks** with different types of questions. Subdecks let you prioritize what you study: more top-probability bingos than JQXZ words, for example.
+
+The Anki Deck Builder **automatically adds tags and fields** to every card, so you can use Anki's powerful [search](https://docs.ankiweb.net/searching.html) to pick out exactly the words you want.
+
+### Finding cards with tags
+
+In Anki, click **Browse** and type a search in the search bar. A few rules for combining searches:
+
+- Searches separated by a space must **all** match: `tag:len7 tag:anagrams_1` finds 7-letter alphagrams with exactly one anagram.
+- `OR` finds cards that match **either**. Put it in parentheses when you combine it with anything else: `deck:Anagrams (tag:len7 OR tag:len8)`.
+- `-` **excludes**: `tag:len7 -tag:len7::jqxz` finds 7s without a J, Q, X or Z.
+- `*` matches anything: `tag:len*::jqxz` finds JQXZ words of every length.
+- Put deck names with spaces in quotes: `"deck:My Anagrams"`.
+
+**Anagrams deck tags**
+
+| To find... | Search for |
+| --- | --- |
+| Alphagrams of a given length (here, 7) | `tag:len7` |
+| Alphagrams with exactly 1 anagram | `tag:anagrams_1` |
+| Alphagrams with more than 1 anagram (here, 7s) | `tag:len7 -tag:anagrams_1` |
+| 6s with exactly 2 vowels | `tag:len6::vowels::2` |
+| Vowel-heavy racks (here, 7s with 4+ vowels) | `tag:len7::vowel_dump` |
+| Consonant-heavy racks (no vowels, or only 1 in 5-8 letter words) | `tag:consonant_dump` |
+| Words with a J, Q, X or Z (here, 5s) | `tag:len5::jqxz` |
+| The top 1000 7s by probability | `tag:len7::prob::1-1000` |
+| The 8s ranked 1001-2000 by probability | `tag:len8::prob::1001-2000` |
+| The top 500 4s by playability | `tag:len4::play::1-500` |
+| One specific word's probability rank (here, the 7 ranked 29th) | `tag:len7::prob::29` |
+| High Fives (5s that start or end with F, H, K, V, W or Y, without J, Q, X or Z) | `tag:high_five` |
+| A part of speech (also `verb`, `adjective`, `adverb`, ...) | `tag:noun` |
+| Words with alternate spellings | `tag:alternate_spellings` |
+
+Probability and playability ranges come in blocks of 500 (`1-500`, `501-1000`, ...), 1000 (`1-1000`, `1001-2000`, ...), 5000 and 10000, based on the alphagram's best-ranked anagram.
+
+Mix and match them for hyper-specific study lists:
+
+| To find... | Search for |
+| --- | --- |
+| Top 5000 7s with only one anagram that are also nouns | `tag:len7::prob::1-5000 tag:anagrams_1 tag:noun` |
+| Top 1000 7s and 8s | `tag:len7::prob::1-1000 OR tag:len8::prob::1-1000` |
+| Vowel-heavy 7s and 8s outside the top 10000 | `(tag:len7::vowel_dump OR tag:len8::vowel_dump) -tag:len7::prob::1-10000 -tag:len8::prob::1-10000` |
+| JQXZ 4s and 5s with 2 vowels | `(tag:len4::jqxz OR tag:len5::jqxz) (tag:len4::vowels::2 OR tag:len5::vowels::2)` |
+
+**Definitions deck tags**: part of speech (`tag:noun`, `tag:verb`, ...), `tag:alternate_spellings`, and `tag:inner_hook` (words that are hooks of shorter words).
+
+**Leaves deck tags**: leave length (`tag:length::2`), blanks (`tag:blanks::no`, `tag:blanks::yes::1`), and leave value range (`tag:leave_value::16-20`, `tag:leave_value::-5to-1`).
+
+### Searching and sorting by field
+
+You can also search the information stored in each card's fields by typing `FieldName:value`. The Anagrams deck has these fields: `Alphagram`, `SortedAlphagram`, `Anagrams`, `FirstWord`, `FrontHooks`, `BackHooks`, `Length`, `NumVowels`, `NumUniqueLetters`, `PointValue`, `ProbOrderList`, `PlayOrderList`, `ProbSortKey`, `PlaySortKey` and `NumAnagrams`.
+
+| To find... | Search for |
+| --- | --- |
+| Alphagrams where an anagram takes a back hook S | `BackHooks:*s*` |
+| Alphagrams with no front hooks | `FrontHooks:` |
+| Alphagrams worth exactly 10 points | `PointValue:10` |
+| 7s with no repeated letters | `tag:len7 NumUniqueLetters:7` |
+| 7s and 8s with an anagram that ends in -INGS | `(Anagrams:*INGS OR Anagrams:*INGS,*) (tag:len7 OR tag:len8)` |
+
+The `Anagrams` field lists all of an alphagram's anagrams, separated by commas (`ANGRIES, EARINGS, ERASING, ...`). A field search checks the whole field, so in the -INGS example `*INGS` only finds an -INGS word at the end of the list, and `*INGS,*` finds one anywhere else (followed by a comma). 
+
+To sort the Browser by probability or playability, open **Tools > Manage Note Types**, select the `Anagram Model` note type, click **Fields**, choose `ProbSortKey` (or `PlaySortKey`) and tick **Sort by this field in the browser**. Then sort by the **Sort Field** column.
+
+The Leaves deck's fields are the leave, its value and its value range; the Definitions deck's are the word and its definition.
+
+### Example: prioritize high-probability bingos and JQXZ words
+
+Say your Main Deck is called `Anagrams`. You want to learn the top 1000 7- and 8-letter words by probability and the JQXZ words, with more bingos than JQXZ words each day. You'll split it into three subdecks: `High_Prob_Bingos`, `JQXZ_words`, and `Everything_Else`.
+
+1. **After** importing your Main Deck, click **Create Deck** in Anki and name it `Anagrams::High_Prob_Bingos`. This creates an empty subdeck inside your Main Deck.
+2. Click **Browse** and search for the words that belong in it:
+   `deck:Anagrams (tag:len7::prob::1-1000 OR tag:len8::prob::1-1000)`
+3. Select all cards (`Ctrl + A` on Windows or `Cmd + A` on macOS), right-click them, and click **Change Deck**. Choose `Anagrams::High_Prob_Bingos`.
+4. Repeat steps 1-3 for a subdeck called `Anagrams::JQXZ_words`, using the search:
+   `deck:Anagrams -deck:Anagrams::High_Prob_Bingos tag:len*::jqxz`
+5. Repeat steps 1-3 for a subdeck called `Anagrams::Everything_Else`, using this search to find every card not already in a subdeck:
+   `deck:Anagrams -deck:Anagrams::High_Prob_Bingos -deck:Anagrams::JQXZ_words`
+6. For each subdeck, set the daily new card limit and review limit in the deck's options. Give the bingos a higher limit than the JQXZ words, and the JQXZ words a higher limit than everything else. You'll then see **more** high-probability words than JQXZ words, and **more** JQXZ words than all other words.
+7. Make sure the Main Deck's limits are **at least as high as the subdecks' limits combined**. I recommend setting the review limit to 9999 (so you don't miss out on any reviews that are due) and adjusting the number of new cards to manage the workload.
+
+Not ready for some words yet? Suspend them, or set that subdeck's new card limit to 0 until you are.
+
+### Appearance and study settings
+
+* **Appearance**:
+  - The Anki Deck Builder provides **Zyzzyva-style formatting by default**.
+  - It also includes **optional color-coding** for:
+      - Alphagram answers by anagram count
+      - Leaves by the leave-value range, and
+      - (soon) Definitions by part of speech
+  - The Anki app lets you easily **customize fonts, colors, and highlights**, no coding required!
+
+* **Review behavior**:
+  * With Anki, you can **control how many words you want to study** every day, just today, or by each deck.
+  * You can even set **different schedules** for each day of the week (e.g., fewer cards on weekends)!
+  * You won't be penalized for missing a day or week of studying. FSRS will **automatically reschedule** your due cards (though you can increase your limit for the day to work through them).
+
+* **Organization**:
+  * Create your own tags and use hierarchical tags (`category::subcategory`) to keep decks organized.
+  * Use subdecks to categorize *types* of questions and prioritize them as you see fit.
+  * Use flags to mark questions that you want to come back to later.
 

@@ -6,8 +6,10 @@ def default_anagrams_css():
     }
 
   /* ---------- Set up ---------- */
-  .card {        
-    --tile-size: 40px;
+  .card {
+    /* Largest tile size. Tiles shrink below this when a word is too long for the screen (see .rack). */
+    --tile-max-size: 40px;
+    --tile-size: var(--tile-max-size);
     --tile-gap: 2px;
     --tile-radius: 4px;
 
@@ -32,6 +34,10 @@ def default_anagrams_css():
 
   /* ---- Rack container for when i get my shit together ---- */
   .rack {
+      /* Each tile takes about 1.1 tile sizes plus the gap, so divide the screen
+         width (less the card's margins) by the number of tiles, set on each card as --tile-count. */
+      --tile-size: min(var(--tile-max-size),
+                       calc((100vw - 40px) / (var(--tile-count, 7) * 1.15)));
       position: relative;
       width: 100%;
       height: calc(var(--tile-size) * 1.2);
@@ -101,8 +107,8 @@ box-shadow:
 }
 
 .letter {
-  padding-top: 5px;
-  padding-left: 5px;
+  padding-top: calc(var(--tile-size) * 0.125);
+  padding-left: calc(var(--tile-size) * 0.125);
 }
 
 /* ---------- Buttons ---------- */
@@ -182,7 +188,7 @@ box-sizing: border-box;
     inset -1px 0px 1px 0px rgba(243, 235, 240, 0.2);
   
   border-top: 3px solid rgba(180, 150, 255, 0.35);
-  transform: translateY(-12px);
+  transform: translateY(calc(var(--tile-size) * -0.3));
 }
 
 .nightMode .tile.hint-active {
@@ -194,7 +200,7 @@ box-sizing: border-box;
     inset -1px 0px 1px 0px rgba(183, 157, 204, 0.2); /*light on the right */
 
   border-top: 3px solid rgba(155, 107, 194, 0.35);
-  transform: translateY(-12px);
+  transform: translateY(calc(var(--tile-size) * -0.3));
 }
     /* ----- Back of card ----- */
 
@@ -202,11 +208,17 @@ box-sizing: border-box;
     font-family: 'MS Shell Dlg 2', Tahoma, sans-serif;
     font-size: 18px;
     display: grid;
-    grid-template-columns: minmax(3ch, max-content) 
-                            minmax(1ch, max-content) 
-                            minmax(4ch, max-content) 
-                            minmax(1ch, max-content) 
-                            1fr;
+    /* One variable per optional column, so the hide-* classes below can collapse it.
+       minmax(0, 1fr) lets long definitions wrap instead of widening the card. */
+    --order-column: minmax(3ch, max-content);
+    --front-hooks-column: minmax(1ch, max-content);
+    --back-hooks-column: minmax(1ch, max-content);
+    --definition-column: minmax(0, 1fr);
+    grid-template-columns: var(--order-column)
+                            var(--front-hooks-column)
+                            max-content
+                            var(--back-hooks-column)
+                            var(--definition-column);
     gap: 0.15em;
     margin-bottom: 1em;
     width: 100%;
@@ -223,19 +235,20 @@ box-sizing: border-box;
     .col.front {
     text-align: right;
     white-space: pre-wrap;
-    padding-left: 0.7em;
+    padding-left: 0.6em;
     }
 
     .col.anagram {
     text-align: center;
     white-space: pre-wrap;
-    padding-left: 0.25em;
+    padding-left: 0.15em;
+    min-width: 4ch;
     }
 
     .col.back {
     text-align: left;
     white-space: pre-wrap;
-    padding-left: 0.25em;
+    padding-left: 0.15em;
     }
 
     .col.definition {
@@ -243,7 +256,19 @@ box-sizing: border-box;
     word-break: normal;
     overflow-wrap: break-word;
     text-align: left;
-    padding-left: 0.9em;
+    padding-left: 1em;
+    }
+
+    /* Columns turned off when the deck was built (Back of card options) */
+    .entry-table.hide-order { --order-column: 0; }
+    .entry-table.hide-front-hooks { --front-hooks-column: 0; }
+    .entry-table.hide-back-hooks { --back-hooks-column: 0; }
+    .entry-table.hide-definitions { --definition-column: 0; justify-content: center; }
+    .entry-table.hide-order .col.order,
+    .entry-table.hide-front-hooks .col.front,
+    .entry-table.hide-back-hooks .col.back,
+    .entry-table.hide-definitions .col.definition {
+    padding: 0;
     }
     """
 
@@ -537,14 +562,49 @@ def default_defs_css():
     return """
         .card {
             font-family: "MS Shell Dlg 2", "Tahoma", sans-serif;
-            font-size: 24px;
+            font-size: 28px;
             text-align: center;
         }
 
+        /* Front of card: the word links to its Neighborhood on Studycade.
+           It looks like plain text, with an underline on hover as a hint. */
+        .word-link {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        @media (hover: hover) {
+            .word-link:hover {
+                text-decoration: underline;
+            }
+        }
+
+        /* Back of card, main line: "front hooks ·WORD· back hooks".
+           The word stays the size of the front's word; the hooks are smaller and lighter. */
+        .hooks-line .front-hooks,
+        .hooks-line .back-hooks {
+            font-size: 0.75em;
+            opacity: 0.7;
+        }
+
+        .hooks-line .front-hooks:not(:empty) {
+            padding-right: 0.35em;
+        }
+
+        .hooks-line .back-hooks:not(:empty) {
+            padding-left: 0.35em;
+        }
+
+        /* Back of card, under the word: the definition, in a smaller font.
+           inline-block centers a short definition under the word, while a long one
+           wraps as left-aligned lines. */
         .definition-answer {
+            display: inline-block;
+            max-width: 100%;
             text-align: left;
             font-size: 18px;
             white-space: pre-wrap;
+            overflow-wrap: break-word;
             font-family: 'MS Shell Dlg 2', Tahoma, monospace;
         }
         """

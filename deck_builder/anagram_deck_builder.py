@@ -6,8 +6,29 @@ from html import escape as _esc
 from .common import make_deck_id, parse_definition, POS_MAP
 from .anki_css import custom_anagrams_css, default_anagrams_css, custom_colors_css
 import csv
+from dataclasses import dataclass
 from pathlib import Path
 import re
+
+
+@dataclass
+class BackOfCardOptions:
+    """Which details appear next to each anagram on the back of the card."""
+    show_order: bool = True          # probability order (7+ letters) or playability order (4-6)
+    show_front_hooks: bool = True
+    show_back_hooks: bool = True
+    show_inner_hooks: bool = True    # the · that marks a word as a hook of a shorter word
+    show_definitions: bool = True
+
+    def hidden_column_classes(self):
+        """CSS classes that collapse the columns turned off (see default_anagrams_css)."""
+        hidden = {
+            "hide-order": not self.show_order,
+            "hide-front-hooks": not self.show_front_hooks,
+            "hide-back-hooks": not self.show_back_hooks,
+            "hide-definitions": not self.show_definitions,
+        }
+        return [css_class for css_class, is_hidden in hidden.items() if is_hidden]
 
 # When running as a PyInstaller .exe, bundled files land in sys._MEIPASS.
 # When running as a plain .py script, they live next to this source file.
@@ -74,11 +95,12 @@ def _annotate_definition(definition: str, lexicon_lookup: dict, headword: str) -
     # Suffixes in the inflection list, e.g. "[v -ED, -ING, -S]".
     return re.sub(r'\[[^\]]*\]', bracket, annotated)
 
-def build_cards(input_file, db_path, tile_order='alpha', show_lexicon_symbols=False):
+def build_cards(input_file, db_path, tile_order='alpha', show_lexicon_symbols=False, back_options=None):
     alphagrams = extract_alphagrams_from_file(input_file)
     with sqlite3.connect(db_path) as conn:
         conn.row_factory = sqlite3.Row
-        return build_card_data(conn, alphagrams, tile_order=tile_order, show_lexicon_symbols=show_lexicon_symbols)
+        return build_card_data(conn, alphagrams, tile_order=tile_order,
+                               show_lexicon_symbols=show_lexicon_symbols, back_options=back_options)
 
 def batch_query_by_alphagram(conn, alphagrams):
     cursor = conn.cursor()
@@ -103,10 +125,11 @@ def bucketed_tags(tags, length, label, order, bucket_sizes=(500, 1000, 5000, 100
 def build_front_html(sorted_alphagram, alphagram, first_word):
     """attempting to make cool tiles that you can click on to go to the word's Neighborhood page """
     spans = "".join(f"<span class='tile'><span class='letter'>{c}</span></span>" for c in sorted_alphagram)
+    # --tile-count lets the CSS shrink the tiles so long words still fit on narrow screens
     return (
         f"<a class='alphalink' "
         f"href='https://www.studycade.com/#/neighborhood?query={alphagram}&word={first_word}'>"
-        f"<div class='rack'>"
+        f"<div class='rack' style='--tile-count: {len(sorted_alphagram)}'>"
         f"  <div class='tiles'>{spans}</div>"
         f"</div>"
         f"</a>"
@@ -233,9 +256,11 @@ def control_buttons():
 """
 
 def _back_html_from_data(data: dict) -> str:
-    return "<div class='entry-table'>" + "\n".join(data["entries"]) + "</div>"
+    table_classes = " ".join(["entry-table", *data.get("hidden_column_classes", [])])
+    return f"<div class='{table_classes}'>" + "\n".join(data["entries"]) + "</div>"
 
-def build_card_data(db_conn, alphagram_list, tile_order='alpha', show_lexicon_symbols=False):
+def build_card_data(db_conn, alphagram_list, tile_order='alpha', show_lexicon_symbols=False, back_options=None):
+    back_options = back_options or BackOfCardOptions()
     card_dict = {}
     rows = batch_query_by_alphagram(db_conn, alphagram_list)
 
@@ -326,23 +351,26 @@ def build_card_data(db_conn, alphagram_list, tile_order='alpha', show_lexicon_sy
             lexicon_syms = (row["lexicon_symbols"] or "").strip() if show_lexicon_symbols else ""
             # Add inner hook markers
             display_word = word
-            if is_front_hook:
+            if is_front_hook and back_options.show_inner_hooks:
                 display_word = '·' + display_word
-            if is_back_hook:
-                display_word = display_word + '·' + lexicon_syms
-            elif lexicon_syms:
-                display_word = display_word + lexicon_syms
+            if is_back_hook and back_options.show_inner_hooks:
+                display_word = display_word + '·'
+            display_word += lexicon_syms
 
             # Play/Prob order strings
             main_order = play_order if length in (4, 5, 6) else prob_order #still want to display prob and play orders
-            order_str = "" if main_order is None else str(main_order)
-            
-            # Escape HTML special characters
-            front_hooks_disp = _esc(front_hooks or "")
-            back_hooks_disp  = _esc(back_hooks or "")
+            order_str = "" if main_order is None or not back_options.show_order else str(main_order)
+
+            # Columns that are turned off stay in the row as empty cells so the
+            # remaining columns still line up; the CSS collapses them to no width.
+            front_hooks_disp = _esc(front_hooks) if back_options.show_front_hooks else ""
+            back_hooks_disp  = _esc(back_hooks) if back_options.show_back_hooks else ""
             word_disp        = _esc(display_word)
-            annotated_def     = _annotate_definition(definition, lexicon_lookup, word) if show_lexicon_symbols else definition
-            def_disp         = _esc(annotated_def)
+            if back_options.show_definitions:
+                annotated_def = _annotate_definition(definition, lexicon_lookup, word) if show_lexicon_symbols else definition
+                def_disp = _esc(annotated_def)
+            else:
+                def_disp = ""
 
 
             # Extract and map part of speech
@@ -405,6 +433,7 @@ def build_card_data(db_conn, alphagram_list, tile_order='alpha', show_lexicon_sy
             "alphagram": alphagram,
             "front_html": front_html,
             "entries": entry_lines,
+            "hidden_column_classes": back_options.hidden_column_classes(),
             "anagrams": anagrams,
             "first_word": first_word,
             "front_hooks_field": front_hooks_field,
@@ -538,7 +567,7 @@ def create_anki_deck(cards_dict, deck_name, save_folder=None, use_custom_css=Fal
     deck = genanki.Deck(deck_id, deck_name)
 
     for alphagram, data in sorted(cards_dict.items(), key=_len_aware_sort_key):
-        back = "<div class='entry-table'>" + "\n".join(data['entries']) + "</div>"
+        back = _back_html_from_data(data)
         note = genanki.Note(
             model=model,
             fields=[

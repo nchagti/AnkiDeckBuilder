@@ -17,6 +17,18 @@ def main():
                         help='Show lexicon symbols on anagram cards. Requires the lexicon_symbols column to be pre-populated in your .db file. Ignored for other deck types.')
     parser.add_argument('--format', '-f', choices=['apkg', 'csv', 'both'], default='apkg', help='Output format: apkg (default), csv, or both')
 
+    # Anagrams deck: details to leave off the back of the card (all shown by default)
+    parser.add_argument('--no-order', action='store_true',
+                        help='Anagrams deck: hide the probability/playability order on the back of the card')
+    parser.add_argument('--no-front-hooks', action='store_true',
+                        help='Anagrams deck: hide front hooks on the back of the card')
+    parser.add_argument('--no-back-hooks', action='store_true',
+                        help='Anagrams deck: hide back hooks on the back of the card')
+    parser.add_argument('--no-inner-hooks', action='store_true',
+                        help='Anagrams deck: hide the inner hook dots (·) on the back of the card')
+    parser.add_argument('--no-definitions', action='store_true',
+                        help='Anagrams deck: hide definitions on the back of the card')
+
     args = parser.parse_args()
 
     os.makedirs(args.output, exist_ok=True)
@@ -27,7 +39,16 @@ def main():
         parser.error(f"--db is required for {args.type} deck types")
 
     if args.type == 'anagrams':
-        cards = anagram_deck_builder.build_cards(args.input, args.db, tile_order=args.tile_order, show_lexicon_symbols=args.lexicon_symbols)
+        back_options = anagram_deck_builder.BackOfCardOptions(
+            show_order=not args.no_order,
+            show_front_hooks=not args.no_front_hooks,
+            show_back_hooks=not args.no_back_hooks,
+            show_inner_hooks=not args.no_inner_hooks,
+            show_definitions=not args.no_definitions,
+        )
+        cards = anagram_deck_builder.build_cards(args.input, args.db, tile_order=args.tile_order,
+                                                 show_lexicon_symbols=args.lexicon_symbols,
+                                                 back_options=back_options)
 
         if args.format in ('apkg', 'both'):
             path = anagram_deck_builder.create_anki_deck(
