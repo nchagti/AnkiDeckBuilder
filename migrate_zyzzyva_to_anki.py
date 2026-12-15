@@ -37,7 +37,7 @@ Usage:
         --deck "deckname" --field "Alphagram"
  
     # Dry run (any OS, add --dry-run to any of the above):
-    python migrate_zyzzyva_to_anki.py --db ... --collection ... --deck "All" --field "Alphagram" --dry-run
+    python migrate_zyzzyva_to_anki.py --db ... --collection ... --deck "deckname" --field "Alphagram" --dry-run
  
     # Test with a small batch first (recommended):
     python migrate_zyzzyva_to_anki.py ... --limit 10
