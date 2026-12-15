@@ -83,9 +83,9 @@ The Anki Deck Builder turns a list of words or alphagrams into an Anki deck. It 
 
 First, [set up Anki](#step-1-set-up-anki) if you haven't already. Then:
 
-- **Windows (recommended)**: Download the zip from the [latest Release](https://github.com/nchagti/AnkiDeckBuilder/releases) and **extract** the `Anki_Deck_Builder` folder to an accessible location (like your Downloads folder). From inside the extracted folder, double-click `Anki_Deck_Builder.exe`.
+- **Windows (recommended)**: Download the zip from the [latest Release](https://github.com/nchagti/AnkiDeckBuilder/releases) and **extract** the `AnkiDeckBuilder` folder to an accessible location (like your Downloads folder). Its name includes the version number, e.g. `AnkiDeckBuilder v1.7`. From inside the extracted folder, double-click the .exe with the same name (e.g. `AnkiDeckBuilder v1.7.exe`).
 
-  > **Important**: Make sure to *extract the entire* `Anki_Deck_Builder` *folder.* The .exe **will not run** without the `_internal` folder bundled inside it.
+  > **Important**: Make sure to *extract the entire* `AnkiDeckBuilder` *folder.* The .exe **will not run** without the `_internal` folder bundled inside it.
 
 - **Windows, macOS and Linux, from source**: Clone this repo and double-click `gui_deck_builder.py`.
   > Note: This presumes you have Python with Tk installed.
