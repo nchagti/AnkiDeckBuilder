@@ -39,6 +39,25 @@ else:
 
 font_path = _assets_base / "assets" / "_protiles.ttf"
 
+
+# The Anagram note type's fields, in order. The deck updater adds any that an
+# older deck is missing, in this order.
+ANAGRAM_FIELDS = [
+    'Alphagram', 'SortedAlphagram', 'FrontHTML', 'Back', 'Anagrams', 'FirstWord',
+    'FrontHooks', 'BackHooks', 'Length', 'NumVowels', 'NumUniqueLetters', 'PointValue',
+    'ProbOrderList', 'PlayOrderList', 'ProbSortKey', 'PlaySortKey', 'NumAnagrams',
+]
+
+# The {{Tags}} class lets the color-coding CSS color the back by number of anagrams
+ANAGRAM_BACK_TEMPLATE = '{{FrontSide}}<hr id="answer"><div class="{{Tags}}">{{Back}}</div>'
+
+def anagrams_css(color_coded):
+    """Styling for Anagrams decks. Plain decks keep the colors, switched off with
+    @media not all, so they can be turned on later by editing one line."""
+    if color_coded:
+        return custom_anagrams_css()
+    return default_anagrams_css() + "\n\n@media not all {\n" + custom_colors_css() + "\n}"
+
 def extract_alphagrams_from_file(filepath):
     """
     Read a file and return a deduplicated list of uppercase alphagrams.
@@ -534,34 +553,14 @@ def create_anki_deck(cards_dict, deck_name, save_folder=None, use_custom_css=Fal
     model = genanki.Model(
         1607392319,
         'Anagram Model',
-        fields=[
-            {'name': 'Alphagram'},
-            {'name': 'SortedAlphagram'},
-            {'name': 'FrontHTML'},
-            {'name': 'Back'},
-            {'name': 'Anagrams'},
-            {'name': 'FirstWord'},
-            {'name': 'FrontHooks'},
-            {'name': 'BackHooks'},
-            {'name': 'Length'},
-            {'name': 'NumVowels'},
-            {'name': 'NumUniqueLetters'},
-            {'name': 'PointValue'},
-            {'name': 'ProbOrderList'},
-            {'name': 'PlayOrderList'},
-            {'name': 'ProbSortKey'},
-            {'name': 'PlaySortKey'},
-            {'name': 'NumAnagrams'}],
+        fields=[{'name': field_name} for field_name in ANAGRAM_FIELDS],
 
         templates=[{
             'name': 'Card 1',
             'qfmt': '{{FrontHTML}}' + control_buttons(),
-            'afmt': '{{FrontSide}}<hr id="answer"><div class="{{Tags}}">{{Back}}</div>',
+            'afmt': ANAGRAM_BACK_TEMPLATE,
         }],
-        css= (
-            custom_anagrams_css() 
-            if use_custom_css 
-            else default_anagrams_css() + "\n\n@media not all {\n" + custom_colors_css() + "\n}")
+        css=anagrams_css(use_custom_css)
     )
 
     deck = genanki.Deck(deck_id, deck_name)

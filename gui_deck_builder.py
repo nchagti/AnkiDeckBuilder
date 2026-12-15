@@ -118,6 +118,7 @@ import threading
 from tkinter import filedialog, messagebox
 from deck_builder import anagram_deck_builder, leaves_deck_builder, defs_deck_builder
 from deck_builder.cardbox_migrator import MigrationError, list_deck_names, migrate_cardbox
+from deck_builder.deck_updater import update_decks
 from utils import save_last_folder, load_last_folder
 import os
 
@@ -125,6 +126,8 @@ import os
 LABEL_PADX = (15, 8)
 WIDGET_PADX = (0, 15)
 LOG_POLL_MS = 100
+UPDATE_DB_HINT = ("Choose one to refresh your definitions (from any lexicon). "
+                  "Leave it empty to keep your definitions and update only the formatting.")
 
 
 def default_anki_folder():
@@ -179,8 +182,14 @@ class AnkiDeckBuilder(ctk.CTk):
         self.cardbox_db_path = None
         self.collection_path = None
         self.migration_deck_var = ctk.StringVar()
-        self.migration_log_queue = queue.Queue()
-        self.migration_thread = None
+
+        # Update Decks tab
+        self.update_collection_path = None
+        self.update_db_path = None
+        self.update_styling_var = ctk.BooleanVar(value=True)
+
+        # Import Cardbox and Update Decks run one job at a time on a worker thread
+        self.job_thread = None
 
         # UI Setup
         self.build_ui()
@@ -198,6 +207,7 @@ class AnkiDeckBuilder(ctk.CTk):
         create_deck_form.pack()
         self.build_create_deck_tab(create_deck_form)
         self.build_import_cardbox_tab(self.tabview.add("Import Cardbox"))
+        self.build_update_decks_tab(self.tabview.add("Update Decks"))
         self.tabview.set("Create Deck")
 
     def build_create_deck_tab(self, tab):
@@ -392,9 +402,80 @@ class AnkiDeckBuilder(ctk.CTk):
         self.migrate_button.grid(row=0, column=1, padx=8)
 
         # Below the form: the log
-        self.migration_log = ctk.CTkTextbox(tab, wrap="none", font=ctk.CTkFont(family="Consolas", size=12))
-        self.migration_log.grid(row=1, column=0, padx=15, pady=(0, 10), sticky="nsew")
-        self.migration_log.configure(state="disabled")
+        self.migration_log = self.build_log_box(tab)
+
+    def build_update_decks_tab(self, tab):
+        tab.columnconfigure(0, weight=1)
+        tab.rowconfigure(1, weight=1)  # the log grows with the window
+        form = ctk.CTkFrame(tab, fg_color="transparent")
+        form.grid(row=0, column=0, sticky="n")
+        form.columnconfigure(0, weight=0, minsize=130)
+        form.columnconfigure(1, weight=0)
+
+        # Row 0: What this does
+        ctk.CTkLabel(
+            form,
+            text=("Brings the Anagrams and Definitions decks already in your Anki up to date with this version "
+                  "of the Deck Builder. Your reviews, schedule and tags stay the same, each card keeps its layout, "
+                  "and pictures you added to definitions are kept.\n"
+                  "Close Anki first. Your collection is backed up before anything changes."),
+            text_color="gray", anchor="w", wraplength=470, justify="left",
+        ).grid(row=0, column=0, columnspan=2, padx=15, pady=(10, 6), sticky="w")
+
+        # Row 1: collection.anki2
+        ctk.CTkLabel(form, text="Anki collection:", anchor="w").grid(
+            row=1, column=0, padx=LABEL_PADX, pady=(8, 0), sticky="nw")
+        collection_frame = ctk.CTkFrame(form, fg_color="transparent")
+        collection_frame.grid(row=1, column=1, padx=WIDGET_PADX, pady=(8, 0), sticky="w")
+        ctk.CTkButton(collection_frame, text="Select collection.anki2", command=self.select_update_collection,
+                      width=250).grid(row=0, column=0, sticky="w")
+        self.update_collection_label = ctk.CTkLabel(
+            collection_frame, text="It's inside the folder named after your Anki profile (e.g. \"User 1\").",
+            text_color="gray", anchor="w", wraplength=320, justify="left")
+        self.update_collection_label.grid(row=1, column=0, sticky="w")
+
+        # Row 2: lexicon database
+        ctk.CTkLabel(form, text="Lexicon database\n(optional):", anchor="w", justify="left").grid(
+            row=2, column=0, padx=LABEL_PADX, pady=(4, 0), sticky="nw")
+        database_frame = ctk.CTkFrame(form, fg_color="transparent")
+        database_frame.grid(row=2, column=1, padx=WIDGET_PADX, pady=(4, 0), sticky="w")
+        ctk.CTkButton(database_frame, text="Select .db File", command=self.select_update_db,
+                      width=250).grid(row=0, column=0, sticky="w")
+        self.update_db_label = ctk.CTkLabel(
+            database_frame, text=UPDATE_DB_HINT, text_color="gray", anchor="w", wraplength=320, justify="left")
+        self.update_db_label.grid(row=1, column=0, sticky="w")
+
+        # Row 3: styling
+        styling_frame = ctk.CTkFrame(form, fg_color="transparent")
+        styling_frame.grid(row=3, column=1, padx=WIDGET_PADX, pady=(6, 0), sticky="w")
+        ctk.CTkCheckBox(styling_frame, text="Update styling and buttons", variable=self.update_styling_var,
+                        checkbox_width=18, checkbox_height=18).grid(row=0, column=0, sticky="w")
+        ctk.CTkLabel(
+            styling_frame,
+            text="Color-coding stays on or off, as it is now. Turn this off if you've edited your decks' "
+                 "styling or buttons yourself.",
+            text_color="gray", anchor="w", wraplength=300, justify="left",
+        ).grid(row=1, column=0, padx=(25, 0), pady=(1, 0), sticky="w")
+
+        # Row 4: Preview / Update
+        button_frame = ctk.CTkFrame(form, fg_color="transparent")
+        button_frame.grid(row=4, column=0, columnspan=2, pady=(18, 8))
+        self.update_preview_button = ctk.CTkButton(
+            button_frame, text="Preview (no changes)", width=180,
+            command=lambda: self.start_deck_update(dry_run=True))
+        self.update_preview_button.grid(row=0, column=0, padx=8)
+        self.update_button = ctk.CTkButton(
+            button_frame, text="Update Decks", width=180,
+            command=lambda: self.start_deck_update(dry_run=False))
+        self.update_button.grid(row=0, column=1, padx=8)
+
+        self.update_log = self.build_log_box(tab)
+
+    def build_log_box(self, tab):
+        log_box = ctk.CTkTextbox(tab, wrap="none", font=ctk.CTkFont(family="Consolas", size=12))
+        log_box.grid(row=1, column=0, padx=15, pady=(0, 10), sticky="nsew")
+        log_box.configure(state="disabled")
+        return log_box
 
     def select_input_file(self):
         deck_type = self.deck_type_menu.get().lower()
@@ -634,7 +715,7 @@ class AnkiDeckBuilder(ctk.CTk):
             self.migration_deck_var.set(top_level_decks[0] if top_level_decks else "")
 
     def start_migration(self, dry_run):
-        if self.migration_thread and self.migration_thread.is_alive():
+        if self.job_thread and self.job_thread.is_alive():
             return
         deck_name = self.migration_deck_var.get().strip()
         if not self.cardbox_db_path:
@@ -655,33 +736,112 @@ class AnkiDeckBuilder(ctk.CTk):
                 "Continue?"):
             return
 
-        self.clear_migration_log()
-        self.preview_button.configure(state="disabled")
-        self.migrate_button.configure(state="disabled")
-        self.migration_thread = threading.Thread(
-            target=self.run_migration, args=(deck_name, dry_run), daemon=True)
-        self.migration_thread.start()
-        self.after(LOG_POLL_MS, self.poll_migration_log)
-
-    def run_migration(self, deck_name, dry_run):
-        # Runs on a worker thread: it only puts messages on the queue, never touches widgets.
         # Cards are matched through their "Alphagram" field, which every Anagrams deck made
         # with the Anki Deck Builder has (the command line's --field handles other decks).
-        try:
-            summary = migrate_cardbox(
-                self.cardbox_db_path, self.collection_path, deck_name,
-                dry_run=dry_run, log=self.migration_log_queue.put)
-            self.migration_log_queue.put(("done", summary))
-        except MigrationError as error:
-            self.migration_log_queue.put(("error", str(error)))
-        except Exception as error:  # anything unexpected still has to re-enable the buttons
-            self.migration_log_queue.put(("error", f"Unexpected error: {error}"))
+        self.start_background_job(
+            job=lambda log: migrate_cardbox(self.cardbox_db_path, self.collection_path, deck_name,
+                                            dry_run=dry_run, log=log),
+            log_box=self.migration_log,
+            buttons=[self.preview_button, self.migrate_button],
+            failure_title="Migration failed",
+            on_success=self.show_migration_result)
 
-    def poll_migration_log(self):
+    def show_migration_result(self, summary):
+        if not summary.dry_run:
+            messagebox.showinfo(
+                "Cardbox migrated",
+                f"Migrated {summary.migrated} cards; reset {summary.reset_to_new} to new.\n\n"
+                f"Backup: {summary.backup_path}\n\n"
+                "Open Anki to check your deck. When you sync, choose 'Upload to AnkiWeb'.")
+
+    # ── Update Decks tab ──────────────────────────────────────────────────────
+
+    def select_update_collection(self):
+        initial_dir = load_last_folder("last_collection_folder") or default_anki_folder()
+        path = filedialog.askopenfilename(
+            title="Select your Anki collection (collection.anki2 in your profile's folder)",
+            filetypes=[("Anki collection", "collection.anki2"), ("All Files", "*.*")],
+            initialdir=initial_dir if os.path.isdir(initial_dir) else os.getcwd())
+        if path:
+            self.update_collection_path = path
+            self.update_collection_label.configure(text=path)
+            save_last_folder(os.path.dirname(path), key="last_collection_folder")
+
+    def select_update_db(self):
+        initial_dir = load_last_folder("last_db_folder") or os.getcwd()
+        path = filedialog.askopenfilename(
+            title="Select Lexicon Database",
+            filetypes=[("SQLite DB", "*.db"), ("All Files", "*.*")],
+            initialdir=initial_dir if os.path.isdir(initial_dir) else os.getcwd())
+        if path:
+            self.update_db_path = path
+            self.update_db_label.configure(text=path)
+            save_last_folder(os.path.dirname(path), key="last_db_folder")
+
+    def start_deck_update(self, dry_run):
+        if self.job_thread and self.job_thread.is_alive():
+            return
+        if not self.update_collection_path:
+            messagebox.showerror("Missing Info", "Please select your Anki collection (collection.anki2).")
+            return
+        if not dry_run and not messagebox.askyesno(
+                "Update decks",
+                "This updates every Anagrams and Definitions deck in this collection.\n\n"
+                "• Anki must be closed.\n"
+                "• A backup of collection.anki2 is saved in the same folder first.\n"
+                "• Afterwards, open Anki and sync. If fields were added, choose 'Upload to AnkiWeb'.\n\n"
+                "Continue?"):
+            return
+        update_styling = self.update_styling_var.get()
+        self.start_background_job(
+            job=lambda log: update_decks(self.update_collection_path, self.update_db_path,
+                                         update_styling=update_styling, dry_run=dry_run, log=log),
+            log_box=self.update_log,
+            buttons=[self.update_preview_button, self.update_button],
+            failure_title="Update failed",
+            on_success=self.show_update_result)
+
+    def show_update_result(self, summary):
+        if summary.dry_run:
+            return
+        sync_advice = ("Fields were added, so when you sync, choose 'Upload to AnkiWeb'."
+                       if summary.needs_full_sync else "Then sync as usual.")
+        messagebox.showinfo(
+            "Decks updated",
+            f"Updated {summary.anagram_notes_updated:,} Anagrams and "
+            f"{summary.definitions_notes_updated:,} Definitions notes.\n\n"
+            f"Backup: {summary.backup_path}\n\n"
+            f"Open Anki to check your decks. {sync_advice}")
+
+    # ── Running a job on a worker thread (Import Cardbox, Update Decks) ───────
+
+    def start_background_job(self, job, log_box, buttons, failure_title, on_success):
+        """
+        Run job(log) on a worker thread, showing its log lines in log_box. The
+        worker only puts messages on a queue; widgets are updated here, on the main thread.
+        """
+        log_queue = queue.Queue()
+
+        def run_job():
+            try:
+                log_queue.put(("done", job(log_queue.put)))
+            except MigrationError as error:
+                log_queue.put(("error", str(error)))
+            except Exception as error:  # anything unexpected still has to re-enable the buttons
+                log_queue.put(("error", f"Unexpected error: {error}"))
+
+        self.clear_log(log_box)
+        for button in buttons:
+            button.configure(state="disabled")
+        self.job_thread = threading.Thread(target=run_job, daemon=True)
+        self.job_thread.start()
+        self.after(LOG_POLL_MS, self.poll_job_log, log_queue, log_box, buttons, failure_title, on_success)
+
+    def poll_job_log(self, log_queue, log_box, buttons, failure_title, on_success):
         log_lines, finished = [], None
         while True:
             try:
-                message = self.migration_log_queue.get_nowait()
+                message = log_queue.get_nowait()
             except queue.Empty:
                 break
             if isinstance(message, tuple):
@@ -689,34 +849,30 @@ class AnkiDeckBuilder(ctk.CTk):
             else:
                 log_lines.append(message)
         if log_lines:
-            self.append_migration_log("\n".join(log_lines) + "\n")
+            self.append_log(log_box, "\n".join(log_lines) + "\n")
 
         if finished is None:
-            self.after(LOG_POLL_MS, self.poll_migration_log)
+            self.after(LOG_POLL_MS, self.poll_job_log, log_queue, log_box, buttons, failure_title, on_success)
             return
-        self.preview_button.configure(state="normal")
-        self.migrate_button.configure(state="normal")
+        for button in buttons:
+            button.configure(state="normal")
         outcome, detail = finished
         if outcome == "error":
-            self.append_migration_log(f"\nERROR: {detail}\n")
-            messagebox.showerror("Migration failed", detail)
-        elif not detail.dry_run:
-            messagebox.showinfo(
-                "Cardbox migrated",
-                f"Migrated {detail.migrated} cards; reset {detail.reset_to_new} to new.\n\n"
-                f"Backup: {detail.backup_path}\n\n"
-                "Open Anki to check your deck. When you sync, choose 'Upload to AnkiWeb'.")
+            self.append_log(log_box, f"\nERROR: {detail}\n")
+            messagebox.showerror(failure_title, detail)
+        else:
+            on_success(detail)
 
-    def append_migration_log(self, text):
-        self.migration_log.configure(state="normal")
-        self.migration_log.insert("end", text)
-        self.migration_log.see("end")
-        self.migration_log.configure(state="disabled")
+    def append_log(self, log_box, text):
+        log_box.configure(state="normal")
+        log_box.insert("end", text)
+        log_box.see("end")
+        log_box.configure(state="disabled")
 
-    def clear_migration_log(self):
-        self.migration_log.configure(state="normal")
-        self.migration_log.delete("1.0", "end")
-        self.migration_log.configure(state="disabled")
+    def clear_log(self, log_box):
+        log_box.configure(state="normal")
+        log_box.delete("1.0", "end")
+        log_box.configure(state="disabled")
 
 
 if __name__ == "__main__":

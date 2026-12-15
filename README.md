@@ -9,6 +9,7 @@ Build study decks using Anki — the most flexible, customizable, and intelligen
 - [Making Your Own Decks](#making-your-own-decks)
   - [Using the command line](#using-the-command-line)
 - [Importing your Cardbox from Zyzzyva/Xerafin](#importing-your-cardbox-from-zyzzyvaxerafin)
+- [Updating Your Decks](#updating-your-decks)
 - [Customizing Your Decks](#customizing-your-decks)
   - [Finding cards with tags](#finding-cards-with-tags)
   - [Searching and sorting by field](#searching-and-sorting-by-field)
@@ -64,7 +65,7 @@ Each folder has the same deck in three tile orders: alphabetical, consonants fir
 
 Tada! The words now come at you in the order that you're supposed to learn them. Refer to [Customizing Your Decks](#customizing-your-decks) for tips on how to use the tags or the Fields to make specific decks, the Styling section to customize the cards to your liking, and the Study Options to change how often/how many of each type of card you get!
 
-You can even migrate your Zyzzyva and Xerafin cardbox progress by following [these steps](#importing-your-cardbox-from-zyzzyvaxerafin).
+You can even migrate your Zyzzyva and Xerafin cardbox progress by following [these steps](#importing-your-cardbox-from-zyzzyvaxerafin). When there's a new release, you can [update your decks](#updating-your-decks) without losing your progress.
 
 > **Tip**: While you study, click the tiles on the front of a card to open that alphagram's Neighborhood on [Studycade](https://www.studycade.com).
 
@@ -116,7 +117,7 @@ First, [set up Anki](#step-1-set-up-anki) if you haven't already. Then:
 
 ![The Create Deck tab of the Anki Deck Builder](docs/images/gui_create_deck.png)
 
-> You will not need to use the CSV output unless you're making changes to the contents of your pre-existing cards.
+> To bring cards that are already in your Anki up to date, use the **Update Decks** tab instead (see [Updating Your Decks](#updating-your-decks)). The CSV output is only needed if you're importing into Anki some other way.
 
 ### Step 4: Import your deck into Anki
 
@@ -166,10 +167,10 @@ You can also build decks with `cli_deck_builder.py`. Here's a breakdown of its a
 
 ## Importing your Cardbox from Zyzzyva/Xerafin
 
-You can migrate your Zyzzyva and Xerafin cardbox progress into Anki. Every word in your cardbox will keep its place in your schedule. 
+You can migrate your Zyzzyva and Xerafin cardbox progress into Anki. Every word in your cardbox will keep its schedule. 
 
 **What you need**:
-- An Anagrams deck in Anki that includes the words in your cardbox. [Make your own](#making-your-own-decks) or use a [premade deck](#using-premade-decks). Use the same lexicon as your cardbox.
+- An Anagrams deck in Anki that includes the words in your cardbox. [Make your own](#making-your-own-decks) or use a [premade deck](#using-premade-csw24-decks). Use the same lexicon as your cardbox.
 - Your cardbox file, `Anagrams.db`, from Zyzzyva or Xerafin. In Zyzzyva, you can find it in the `quiz/data/<LEXICON>` folder (next to the `lexicons` folder listed in [Step 2](#step-2-gather-your-word-list-and-lexicon-database) of Making Your Own Decks).
 
 ### How to migrate your cardbox
@@ -200,6 +201,55 @@ You can migrate your Zyzzyva and Xerafin cardbox progress into Anki. Every word 
 python migrate_zyzzyva_to_anki.py --db <path to Anagrams.db> --collection <path to collection.anki2> --deck <deck name> --dry-run
 ```
 `--dry-run` is the same as **Preview**: leave it off to make the changes. Add `--no-backup` to skip the backup. For an Anagrams deck that wasn't made with the Anki Deck Builder, add `--field <name>` to name the field that holds the alphagram (decks made with the Anki Deck Builder use `Alphagram`).
+
+## Updating Your Decks
+
+The **Update Decks** tab brings the Anagrams and Definitions decks already in your Anki up to date with the newest version of the Anki Deck Builder, **without losing any of your progress**.
+
+This also allows you to **optionally** update definitions from any lexicon (e.g. a new Crowdsourced Definitions edition).
+
+**What gets updated**:
+- **Features your cards may be missing**, such as the `FrontHooks` and `BackHooks` fields for [searching](#searching-and-sorting-by-field), the shuffle/reset/hint buttons, the tile font, tiles that shrink to fit long words on your phone, definitions that wrap, and the hyperlink to each alphagram's Neighborhood on Studycade.
+- **Definitions decks** get the new card layout: no hooks visible on the front of the card.
+- **Definitions, hooks, etc.**, if you choose a lexicon database.
+
+**What stays the same**:
+- Your **review history, schedule, tags and subdecks**.
+- **How each card was built**: tile order, what the back of the card shows (order, hooks, inner hooks, definitions, lexicon symbols), and whether color-coding is on or off.
+- **Anything you added under a definition**, like pictures.
+
+### How to update your decks
+
+1. **Sync everything first.**
+2. **For extra safety, export a backup:** in Anki, go to **File > Export**, choose **Anki Collection Package (.colpkg)** and save it somewhere safe. If anything goes wrong, you can import it to get back to where you were.
+3. **Close Anki.** The updater writes to your Anki collection directly, and Anki can't be open while it does.
+4. Get the [latest version](https://github.com/nchagti/AnkiDeckBuilder/releases) of the Anki Deck Builder and, if you want new definitions, a lexicon database for your lexicon (see [Step 2](#step-2-gather-your-word-list-and-lexicon-database) of Making Your Own Decks). Open the Deck Builder and go to the **Update Decks** tab.
+5. Click **Select collection.anki2** and choose your Anki collection. It's in the folder named after your Anki profile (e.g. `User 1`) inside Anki's data folder:
+    - Windows: `%APPDATA%\Anki2\<profile>\collection.anki2`
+    - macOS: `~/Library/Application Support/Anki2/<profile>/collection.anki2`
+    - Linux: `~/.local/share/Anki2/<profile>/collection.anki2`
+6. **Optional**: to update your definitions, click **Select .db File** and choose your lexicon database. Skip this to keep your definitions as they are.
+7. Leave **Update styling and buttons** checked, unless you've edited your decks' styling (CSS) or buttons yourself and want to keep your version.
+8. Click **Preview (no changes)**. The log shows how many cards will be updated, how many get a new definition (if you chose a lexicon database), and what else will change.
+9. Click **Update Decks** and confirm.
+10. Open Anki and look through a few cards, then sync. If the updater added fields to your deck, Anki asks how to sync: choose **Upload to AnkiWeb**. Your other devices will then download the updated decks.
+
+![The Update Decks tab of the Anki Deck Builder after a preview](docs/images/gui_update_decks.png)
+
+### Heads up
+
+- **Your collection is backed up first.** Before anything changes, a copy is saved next to it as `collection.anki2.before-deck-update-<date>`. To undo the update, close Anki and put the backup back in place of `collection.anki2`.
+- **Lexicon symbols**: if your cards show lexicon symbols and you choose a lexicon database, its `lexicon_symbols` column has to be filled in (Zyzzyva can build one for you). The updater stops and tells you if it isn't, so your symbols aren't lost. Updating without a lexicon database keeps them as they are.
+- **Words that aren't in the lexicon database** (for example, from a different lexicon) keep their definitions; only their formatting is updated. They're listed in the log.
+- **Leaves decks** aren't changed.
+- **Missing fields are added for you.** Older Anagrams decks get any fields they're missing, in the same order as new decks, and fields you added yourself stay. That's why Anki asks for a one-way sync afterwards.
+
+### From the command line
+
+```
+python update_anki_decks.py --collection <path to collection.anki2> --db <path to .db file> --dry-run
+```
+`--db` is optional: leave it out to keep your definitions and update only the formatting. `--dry-run` is the same as **Preview**: leave it off to make the changes. Add `--keep-styling` to keep your own styling and buttons, and `--no-backup` to skip the backup.
 
 
 ## Customizing Your Decks

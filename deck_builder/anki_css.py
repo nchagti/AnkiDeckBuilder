@@ -7,8 +7,11 @@ def default_anagrams_css():
 
   /* ---------- Set up ---------- */
   .card {
-    /* Largest tile size. Tiles shrink below this when a word is too long for the screen (see .rack). */
-    --tile-max-size: 40px;
+    /* Largest tile size, relative to the card's text size (2.5 x 16px = 40px by default), so the tiles
+       grow with the text when it's made bigger: zoom on the desktop, AnkiMobile's font scaling, AnkiDroid's
+       card zoom. Tiles shrink below this when a word is too long for the screen (see .rack).
+       Everything that uses --tile-size keeps the card's text size, so em means the same thing everywhere. */
+    --tile-max-size: 2.5em;
     --tile-size: var(--tile-max-size);
     --tile-gap: 2px;
     --tile-radius: 4px;
@@ -66,7 +69,6 @@ def default_anagrams_css():
   place-items: center;
             
   font-family: myfont;
-  font-size: calc(var(--tile-size) * 1);
   line-height: 1;
   color: var(--tile-text);
   letter-spacing: 0em ;
@@ -106,9 +108,11 @@ box-shadow:
   border-top: 3px solid rgba(155, 107, 194, 0.35);
 }
 
+/* The letter is as big as the tile; its padding (in em) scales with it */
 .letter {
-  padding-top: calc(var(--tile-size) * 0.125);
-  padding-left: calc(var(--tile-size) * 0.125);
+  font-size: var(--tile-size);
+  padding-top: 0.125em;
+  padding-left: 0.125em;
 }
 
 /* ---------- Buttons ---------- */
@@ -128,6 +132,7 @@ box-sizing: border-box;
 }
 
 .ctrl-btn {
+  font-size: inherit; /* buttons default to a smaller font, which would shrink them */
   display: inline-flex;
   align-items: center;
   justify-content: center;
