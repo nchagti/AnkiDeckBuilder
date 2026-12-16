@@ -210,7 +210,7 @@ This also allows you to **optionally** update definitions from any lexicon (e.g.
 
 **What gets updated**:
 - **Features your cards may be missing**, such as the `FrontHooks` and `BackHooks` fields for [searching](#searching-and-sorting-by-field), the shuffle/reset/hint buttons, the tile font, tiles that shrink to fit long words on your phone, definitions that wrap, and the hyperlink to each alphagram's Neighborhood on Studycade.
-- **Definitions decks** get the new card layout: no hooks visible on the front of the card.
+- **Definitions decks** get the new card layout: no hooks visible on the front of the card, the word in large capitals (Gabarito font) that stays at the top, still linked to Studycade, once the answer is shown, and the hooked word with its definition underneath.
 - **Definitions, hooks, etc.**, if you choose a lexicon database.
 
 **What stays the same**:

@@ -30,7 +30,8 @@ from .anagram_deck_builder import (ANAGRAM_BACK_TEMPLATE, ANAGRAM_FIELDS, BackOf
                                    control_buttons, sort_tiles, _back_html_from_data, font_path)
 from .anki_css import default_defs_css
 from .cardbox_migrator import MigrationError, open_collection
-from .defs_deck_builder import build_answer_html, build_hooks_line, front_template
+from .defs_deck_builder import (BACK_TEMPLATE as DEFINITIONS_BACK_TEMPLATE, build_answer_html,
+                                build_hooks_line, front_template, word_font_path)
 
 FIELD_SEPARATOR = "\x1f"
 
@@ -39,7 +40,6 @@ FIELD_SEPARATOR = "\x1f"
 ANAGRAM_REQUIRED_FIELDS = ("Alphagram", "FrontHTML", "Back")
 DEFINITIONS_NOTE_TYPE_NAME = "Definitions Model"
 DEFINITIONS_NOTE_TYPE_IDS = {1443640762, 1223340762}  # current and earlier Deck Builder versions
-DEFINITIONS_BACK_TEMPLATE = '<div class="definition-back {{Tags}}">{{Answer}}</div>'
 
 # Positions inside Anki's settings for note types, card templates and fields (protobuf messages)
 NOTETYPE_CONFIG_SORT_FIELD = 2
@@ -528,6 +528,8 @@ def word_from_question(question):
 
 
 OLD_DEFINITIONS_QUESTION = re.compile(r"\s*([^\sA-Z·]*)\s*(·?)([A-Z]+)(·?)\s*([^\sA-Z·]*)\s*")
+# The line that used to separate the hooked word from the definition
+OLD_ANSWER_DIVIDER = re.compile(r"<hr id=[\"']answer[\"']>")
 
 
 def _definitions_answer_without_lexicon(old_question, old_answer):
@@ -537,7 +539,8 @@ def _definitions_answer_without_lexicon(old_question, old_answer):
     definition, which is kept as it is. Returns None if the front can't be read.
     """
     if "hooks-line" in old_answer:
-        return old_answer   # already in the new layout
+        # Already has the hooks on the back; only take out the old divider line
+        return OLD_ANSWER_DIVIDER.sub("", old_answer, count=1)
     question_match = OLD_DEFINITIONS_QUESTION.fullmatch(_strip_html_keeping_media_names(old_question))
     if not question_match:
         return None
@@ -723,7 +726,7 @@ def update_decks(collection_path, lexicon_db_path=None, update_styling=True, dry
                 summary.backup_path = backup_collection(collection_path)
                 log(f"\nBacked up the collection to {summary.backup_path}")
             _write_changes(connection, note_updates, note_types, summary.needs_full_sync)
-            _add_tile_font(collection_path, anagram_types, log)
+            _add_fonts(collection_path, anagram_types, definitions_types, log)
     finally:
         connection.close()
         if lexicon_connection is not None:
@@ -773,13 +776,23 @@ def _write_changes(connection, note_updates, note_types, needs_full_sync):
         raise UpdateError(f"Couldn't write to the collection, nothing was changed: {error}") from error
 
 
-def _add_tile_font(collection_path, anagram_types, log):
-    """The tile font is part of every Anagrams deck; put it in the media folder if it's missing."""
+def _add_fonts(collection_path, anagram_types, definitions_types, log):
+    """
+    Anagrams decks use the tile font and Definitions decks the word font (Gabarito);
+    put each one the collection needs in its media folder if it's missing.
+    """
     media_folder = Path(collection_path).expanduser().with_name("collection.media")
-    if anagram_types and media_folder.is_dir() and font_path.exists() \
-            and not (media_folder / font_path.name).exists():
-        shutil.copy2(font_path, media_folder / font_path.name)
-        log(f"Added the tile font ({font_path.name}) to your media folder.")
+    if not media_folder.is_dir():
+        return
+    needed_fonts = []
+    if anagram_types:
+        needed_fonts.append(("tile font", font_path))
+    if definitions_types:
+        needed_fonts.append(("Definitions word font", word_font_path))
+    for description, needed_font_path in needed_fonts:
+        if needed_font_path.exists() and not (media_folder / needed_font_path.name).exists():
+            shutil.copy2(needed_font_path, media_folder / needed_font_path.name)
+            log(f"Added the {description} ({needed_font_path.name}) to your media folder.")
 
 
 def _log_summary(summary, elapsed_seconds, log):

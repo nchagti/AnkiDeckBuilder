@@ -2,8 +2,16 @@ import sqlite3
 from html import escape
 from .common import make_deck_id, parse_definition, POS_MAP
 import os
+import sys
+from pathlib import Path
 import genanki
 from .anki_css import default_defs_css, custom_defs_css
+
+# The font for the word on Definitions cards. Like the tile font, it's bundled in
+# sys._MEIPASS when running as a PyInstaller .exe, and sits next to this file otherwise.
+# The leading underscore stops Anki's "Check Media" from deleting it as unused.
+_assets_base = Path(sys._MEIPASS) if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
+word_font_path = _assets_base / "assets" / "_gabarito.ttf"
 
 
 def parse_file(filepath, db_path):
@@ -84,10 +92,13 @@ def front_template():
 
 
 def build_answer_html(data):
-    # Back of card: the word with its hooks as the main line, then the definition
-    # underneath. The divider carries id="answer" so Anki scrolls to it on long cards.
-    return (data["hooks_line"] + "<hr id='answer'>"
-            + f"<div class='definition-answer'>{data['answer']}</div>")
+    # The answer: the word with its hooks, then the definition right under it (no divider line).
+    return data["hooks_line"] + f"<div class='definition-answer'>{data['answer']}</div>"
+
+
+# The back of the card repeats the front ({{FrontSide}}), so the Studycade link is still there
+# once the answer is shown. id="answer" marks where the answer starts, so Anki scrolls to it on long cards.
+BACK_TEMPLATE = '{{FrontSide}}<div id="answer" class="definition-back {{Tags}}">{{Answer}}</div>'
 
 def write_csv_for_anki(cards: dict, deck_name: str, save_folder: str | None = None) -> str:
     """
@@ -131,8 +142,7 @@ def create_anki_deck(cards, deck_name, save_folder=None, use_custom_css=False):
         templates=[{
             'name': 'Card 1',
             'qfmt': front_template(),
-            # The back replaces the front's plain word with the hooked word, so the word isn't shown twice
-            'afmt': '<div class="definition-back {{Tags}}">{{Answer}}</div>'
+            'afmt': BACK_TEMPLATE
         }],
         css=custom_defs_css() if use_custom_css else default_defs_css()
     )
@@ -148,5 +158,9 @@ def create_anki_deck(cards, deck_name, save_folder=None, use_custom_css=False):
         deck.add_note(note)
 
 
-    genanki.Package(deck).write_to_file(output_file)
+    # Ship the word font (Gabarito) inside the deck, so the cards look the same on every device
+    package = genanki.Package(deck)
+    if word_font_path.exists():
+        package.media_files = [str(word_font_path)]
+    package.write_to_file(output_file)
     print(f"Anki deck '{deck_name}' saved to: {output_file}")

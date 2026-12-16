@@ -565,52 +565,119 @@ def custom_leaves_css():
 
 def default_defs_css():
     return """
+        @font-face {
+            font-family: Gabarito;
+            src: url("_gabarito.ttf");
+        }
+
         .card {
             font-family: "MS Shell Dlg 2", "Tahoma", sans-serif;
             font-size: 28px;
             text-align: center;
+
+            /* The word stands out; the definition is a soft gray, and the hooks a dimmer gray */
+            --word-color: #1f1d2b;
+            --hooks-color: #8a8a92;
+            --definition-color: #55555d;
         }
 
-        /* Front of card: the word links to its Neighborhood on Studycade.
-           It looks like plain text, with an underline on hover as a hint. */
+        .nightMode.card {
+            --word-color: #f3f1f8;
+            --hooks-color: #8e8e96;
+            --definition-color: #c9c9cf;
+        }
+
+        /* The word being defined: large, capitals, Gabarito. Sizes are in em so they
+           grow with the card's text size (desktop zoom, AnkiMobile/AnkiDroid font scaling). */
+        .word-link,
+        .hooks-line {
+            font-family: Gabarito, "MS Shell Dlg 2", Tahoma, sans-serif;
+            text-transform: uppercase;
+            color: var(--word-color);
+            line-height: 1.15;
+        }
+
+        /* Front of card (repeated at the top of the back): the word links to its
+           Neighborhood on Studycade. It looks like plain text, with an underline on hover as a hint. */
         .word-link {
-            color: inherit;
+            display: inline-block;
+            font-size: 2em;
+            font-weight: 700;
+            letter-spacing: 0.02em;
             text-decoration: none;
+            -webkit-tap-highlight-color: transparent; /* no blue flash when tapped on phones */
+        }
+
+        /* Never show the link in blue (unvisited) or purple (visited): Anki and the phone apps
+           have their own link colors, so the word's color is forced in every link state. */
+        .word-link:link,
+        .word-link:visited,
+        .word-link:hover,
+        .word-link:active,
+        .word-link:focus {
+            color: var(--word-color) !important;
+            outline: none;
         }
 
         @media (hover: hover) {
             .word-link:hover {
                 text-decoration: underline;
+                text-decoration-thickness: 0.06em;
+                text-underline-offset: 0.12em;
             }
         }
 
-        /* Back of card, main line: "front hooks ·WORD· back hooks".
-           The word stays the size of the front's word; the hooks are smaller and lighter. */
+        /* Back of card, the answer: "front hooks ·WORD· back hooks", then the definition right under it */
+        .definition-back {
+            margin-top: 0.9em;
+        }
+
+        /* Flex lets the hooks wrap onto the next line on narrow screens, instead of
+           running off the edge (there are no spaces between them and the word to wrap at) */
+        .hooks-line {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: baseline;
+            column-gap: 0.35em;
+            font-size: 1.25em;
+            font-weight: 600;
+        }
+
+        /* A word with no front or back hooks has an empty span; hide it so it doesn't add a gap */
+        .hooks-line .front-hooks:empty,
+        .hooks-line .back-hooks:empty {
+            display: none;
+        }
+
+        /* Hooks are lowercase letters, so they keep their case */
         .hooks-line .front-hooks,
         .hooks-line .back-hooks {
-            font-size: 0.75em;
-            opacity: 0.7;
+            text-transform: none;
+            font-weight: 500;
+            font-size: 0.8em;
+            color: var(--hooks-color);
         }
 
-        .hooks-line .front-hooks:not(:empty) {
-            padding-right: 0.35em;
-        }
-
-        .hooks-line .back-hooks:not(:empty) {
-            padding-left: 0.35em;
-        }
-
-        /* Back of card, under the word: the definition, in a smaller font.
+        /* The definition: smaller than the word and in its own color.
            inline-block centers a short definition under the word, while a long one
            wraps as left-aligned lines. */
         .definition-answer {
             display: inline-block;
             max-width: 100%;
+            margin-top: 0.4em;
             text-align: left;
-            font-size: 18px;
+            font-size: 0.7em;
+            line-height: 1.4;
+            color: var(--definition-color);
             white-space: pre-wrap;
             overflow-wrap: break-word;
-            font-family: 'MS Shell Dlg 2', Tahoma, monospace;
+            font-family: 'MS Shell Dlg 2', Tahoma, sans-serif;
+        }
+
+        /* Cards made before the divider was removed */
+        .definition-back hr {
+            display: none;
         }
         """
 
