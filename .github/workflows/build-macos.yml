@@ -1,0 +1,96 @@
+# Builds AnkiDeckBuilder.app for macOS (Apple Silicon + Intel), smoke-tests it,
+# and attaches zipped copies to the GitHub Release.
+#
+# Run it by hand from the Actions tab ("Run workflow"), or it runs on its own
+# whenever you publish a Release.
+
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write   # needed to attach files to a Release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15        # Apple Silicon (M1/M2/M3/M4...)
+            arch: arm64
+          - runner: macos-15-intel  # older Intel Macs (GitHub retires this runner in fall 2027)
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt -r dev-requirements.txt
+          # Fail early if this Python has no Tk (the GUI can't run without it)
+          python -c "import tkinter; print('Tk version', tkinter.TkVersion)"
+
+      - name: Build .app with PyInstaller
+        run: |
+          pyinstaller --noconfirm --windowed \
+            --name "AnkiDeckBuilder" \
+            --add-data "deck_builder/assets:assets" \
+            --collect-data customtkinter \
+            gui_deck_builder.py
+          ls -la dist
+
+      - name: Smoke test (the app must open and then close itself cleanly)
+        run: |
+          APP_BIN="dist/AnkiDeckBuilder.app/Contents/MacOS/AnkiDeckBuilder"
+          # The app closes itself after this many seconds (see the bottom of gui_deck_builder.py)
+          export ANKI_DECK_BUILDER_SMOKE_TEST_SECONDS=10
+          "$APP_BIN" > smoke.log 2>&1 &
+          APP_PID=$!
+          # A crash in a windowed app shows an error dialog instead of exiting,
+          # so an app that is still open after 90 s counts as a failure.
+          for elapsed_seconds in $(seq 1 90); do
+            kill -0 "$APP_PID" 2>/dev/null || break
+            sleep 1
+          done
+          if kill -0 "$APP_PID" 2>/dev/null; then
+            echo "App did not close by itself within 90 s - it may be stuck on an error dialog."
+            kill "$APP_PID"
+            cat smoke.log
+            exit 1
+          fi
+          if wait "$APP_PID"; then
+            echo "App started and closed cleanly - looks good."
+          else
+            echo "App exited with code $?. Output:"
+            cat smoke.log
+            exit 1
+          fi
+
+      - name: Zip the .app
+        run: |
+          # ditto (not zip) keeps the symlinks and code signature inside the .app intact
+          VERSION="${{ github.event.release.tag_name || 'dev' }}"
+          ZIP="AnkiDeckBuilder-${VERSION}-macOS-${{ matrix.arch }}.zip"
+          ditto -c -k --keepParent dist/AnkiDeckBuilder.app "$ZIP"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      - name: Upload as a workflow artifact (for testing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnkiDeckBuilder-macOS-${{ matrix.arch }}
+          path: ${{ env.ZIP }}
+
+      - name: Attach to the Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$ZIP" --clobber

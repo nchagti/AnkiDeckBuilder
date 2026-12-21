@@ -83,9 +83,41 @@ The Anki Deck Builder turns a list of words or alphagrams into an Anki deck. It 
 
 First, [set up Anki](#step-1-set-up-anki) if you haven't already. Then:
 
-- **Windows (recommended)**: Download the zip from the [latest Release](https://github.com/nchagti/AnkiDeckBuilder/releases) and **extract** the `AnkiDeckBuilder` folder to an accessible location (like your Downloads folder). Its name includes the version number, e.g. `AnkiDeckBuilder v1.7`. From inside the extracted folder, double-click the .exe with the same name (e.g. `AnkiDeckBuilder v1.7.exe`).
+Download the file for your computer from the [latest Release](https://github.com/nchagti/AnkiDeckBuilder/releases) (under **Assets**), then follow the steps for your system below.
+
+| System | File to download |
+| --- | --- |
+| Windows | `AnkiDeckBuilder-<version>-Windows-x64.zip` |
+| Mac with Apple Silicon (M1, M2, M3, ...) | `AnkiDeckBuilder-<version>-macOS-arm64.zip` |
+| Mac with an Intel processor | `AnkiDeckBuilder-<version>-macOS-x86_64.zip` |
+| Linux | `AnkiDeckBuilder-<version>-Linux-x86_64.tar.gz` |
+
+> Not sure which Mac you have? Click the Apple menu (top-left corner) → **About This Mac**. If it lists a **Chip** starting with "Apple", get the `arm64` file. If it lists an Intel **Processor**, get the `x86_64` file.
+
+- **Windows**: **Extract** the `AnkiDeckBuilder` folder from the zip to an accessible location (like your Downloads folder). Its name includes the version number, e.g. `AnkiDeckBuilder v1.8`. From inside the extracted folder, double-click the .exe with the same name (e.g. `AnkiDeckBuilder v1.8.exe`).
 
   > **Important**: Make sure to *extract the entire* `AnkiDeckBuilder` *folder.* The .exe **will not run** without the `_internal` folder bundled inside it.
+  >
+  > If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. This appears because the app isn't signed with a paid certificate.
+
+- **macOS**: Double-click the zip to unzip it, then drag `AnkiDeckBuilder.app` into your **Applications** folder.
+
+  The app isn't signed by Apple, so macOS blocks it the first time you open it:
+  1. Double-click `AnkiDeckBuilder.app`. When macOS says it can't verify the app, click **Done** (not **Move to Trash**).
+  2. Open **System Settings** → **Privacy & Security**, scroll down to the message about AnkiDeckBuilder, and click **Open Anyway**. Confirm with your password if asked.
+  3. From then on, the app opens normally.
+
+  > If macOS says the app "is damaged and can't be opened", open **Terminal** and run the command below, then open the app again:
+  > ```
+  > xattr -dr com.apple.quarantine /Applications/AnkiDeckBuilder.app
+  > ```
+
+- **Linux**: Extract the archive and run the program inside the `AnkiDeckBuilder` folder:
+  ```
+  tar -xzf AnkiDeckBuilder-*-Linux-x86_64.tar.gz
+  ./AnkiDeckBuilder/AnkiDeckBuilder
+  ```
+  > **Important**: Keep the whole `AnkiDeckBuilder` folder together. The program **will not run** without the `_internal` folder next to it. The Linux build needs a distro from 2022 or newer (e.g. Ubuntu 22.04+, Debian 12+, Fedora 36+).
 
 - **Windows, macOS and Linux, from source**: Clone this repo and double-click `gui_deck_builder.py`.
   > Note: This presumes you have Python with Tk installed.

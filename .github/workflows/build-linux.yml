@@ -1,0 +1,92 @@
+# Builds the Linux app folder (AnkiDeckBuilder/ with the AnkiDeckBuilder program
+# inside), smoke-tests it, and attaches a .tar.gz of it to the GitHub Release.
+#
+# Run it by hand from the Actions tab ("Run workflow"), or it runs on its own
+# whenever you publish a Release.
+
+name: Build Linux app
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write   # needed to attach files to a Release
+
+jobs:
+  build:
+    # A PyInstaller build only runs on Linux systems at least as new as the one it
+    # was built on, so building on the older Ubuntu lets it run on more distros.
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb   # virtual display for the smoke test (the runner has no screen)
+          pip install -r requirements.txt -r dev-requirements.txt
+          # Fail early if this Python has no Tk (the GUI can't run without it)
+          python -c "import tkinter; print('Tk version', tkinter.TkVersion)"
+
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller --noconfirm --windowed \
+            --name "AnkiDeckBuilder" \
+            --add-data "deck_builder/assets:assets" \
+            --collect-data customtkinter \
+            gui_deck_builder.py
+          ls -la dist/AnkiDeckBuilder
+
+      - name: Smoke test (the app must open and then close itself cleanly)
+        run: |
+          APP_BIN="dist/AnkiDeckBuilder/AnkiDeckBuilder"
+          # The app closes itself after this many seconds (see the bottom of gui_deck_builder.py)
+          export ANKI_DECK_BUILDER_SMOKE_TEST_SECONDS=10
+          xvfb-run -a "$APP_BIN" > smoke.log 2>&1 &
+          APP_PID=$!
+          # An app that is still open after 90 s is stuck, so it counts as a failure.
+          for elapsed_seconds in $(seq 1 90); do
+            kill -0 "$APP_PID" 2>/dev/null || break
+            sleep 1
+          done
+          if kill -0 "$APP_PID" 2>/dev/null; then
+            echo "App did not close by itself within 90 s."
+            kill "$APP_PID"
+            cat smoke.log
+            exit 1
+          fi
+          if wait "$APP_PID"; then
+            echo "App started and closed cleanly - looks good."
+          else
+            echo "App exited with code $?. Output:"
+            cat smoke.log
+            exit 1
+          fi
+
+      - name: Make the .tar.gz
+        run: |
+          # tar (unlike zip) keeps the program's "executable" permission.
+          # -C dist makes the archive hold just the AnkiDeckBuilder/ folder.
+          VERSION="${{ github.event.release.tag_name || 'dev' }}"
+          TARBALL="AnkiDeckBuilder-${VERSION}-Linux-x86_64.tar.gz"
+          tar -czf "$TARBALL" -C dist AnkiDeckBuilder
+          echo "TARBALL=$TARBALL" >> "$GITHUB_ENV"
+
+      - name: Upload as a workflow artifact (for testing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnkiDeckBuilder-Linux-x86_64
+          path: ${{ env.TARBALL }}
+
+      - name: Attach to the Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$TARBALL" --clobber

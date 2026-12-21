@@ -879,4 +879,9 @@ if __name__ == "__main__":
     ctk.set_appearance_mode("dark")
     ctk.set_default_color_theme("blue")
     app = AnkiDeckBuilder()
+    # Used by the build workflows' smoke test: the app closes itself after this
+    # many seconds, so a clean exit (code 0) proves the packaged app started up.
+    smoke_test_seconds = os.environ.get("ANKI_DECK_BUILDER_SMOKE_TEST_SECONDS")
+    if smoke_test_seconds:
+        app.after(int(float(smoke_test_seconds) * 1000), app.destroy)
     app.mainloop()
