@@ -2,6 +2,18 @@
 
 Build study decks using Anki — the most flexible, customizable, and intelligent flashcarding tool available.
 
+<div align="center">
+
+<a href="https://github.com/nchagti/AnkiDeckBuilder/actions/workflows/build-windows.yml"><img alt="Windows x64 build status" src="https://img.shields.io/github/actions/workflow/status/nchagti/AnkiDeckBuilder/build-windows.yml?label=Windows%20x64&labelColor=d7eafc&color=e3f2ff&style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCc%2BPHBhdGggZmlsbD0nIzFmMWQyYicgZD0nTTMgM2g4LjV2OC41SDN6TTEyLjUgM0gyMXY4LjVoLTguNXpNMyAxMi41aDguNVYyMUgzek0xMi41IDEyLjVIMjFWMjFoLTguNXonLz48L3N2Zz4%3D"></a>
+<a href="https://github.com/nchagti/AnkiDeckBuilder/actions/workflows/build-macos.yml"><img alt="macOS Apple Silicon · Intel build status" src="https://img.shields.io/github/actions/workflow/status/nchagti/AnkiDeckBuilder/build-macos.yml?label=macOS%20Apple%20Silicon%20%C2%B7%20Intel&labelColor=e3d2f0&color=eee3fe&style=flat-square&logo=apple&logoColor=1f1d2b"></a>
+<a href="https://github.com/nchagti/AnkiDeckBuilder/actions/workflows/build-linux.yml"><img alt="Linux x64 build status" src="https://img.shields.io/github/actions/workflow/status/nchagti/AnkiDeckBuilder/build-linux.yml?label=Linux%20x64&labelColor=f0ddb0&color=fbf5e5&style=flat-square&logo=linux&logoColor=1f1d2b"></a>
+<br>
+<a href="https://github.com/nchagti/AnkiDeckBuilder/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/nchagti/AnkiDeckBuilder?label=latest&labelColor=ffcba4&color=ffe7d3&style=flat-square"></a>
+<a href="https://github.com/nchagti/AnkiDeckBuilder/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/nchagti/AnkiDeckBuilder/total?label=downloads&labelColor=bfe3e7&color=ddf6f6&style=flat-square"></a>
+<a href="LICENSE.md"><img alt="License" src="https://img.shields.io/github/license/nchagti/AnkiDeckBuilder?label=license&labelColor=f4c6cc&color=fff0f0&style=flat-square"></a>
+
+</div>
+
 ## Table of Contents
 
 - [Why Anki?](#why-anki)
