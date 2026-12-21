@@ -3,7 +3,10 @@
 #   pip install -r requirements.txt -r dev-requirements.txt
 pyinstaller==6.14.2
 pyinstaller-hooks-contrib==2025.5
-altgraph==0.17.4
+# 0.17.5 or newer: 0.17.4 imports pkg_resources, which setuptools 81+ no longer includes
+altgraph==0.17.5
+# PyInstaller requires setuptools; pinned so a new release can't change the build unexpectedly
+setuptools==84.2.1
 
 # Platform-specific helpers PyInstaller needs. The marker after ";" makes pip
 # install each one only on the platform that uses it.
