@@ -360,9 +360,17 @@ You can also search the information stored in each card's fields by typing `Fiel
 
 The `Anagrams` field lists all of an alphagram's anagrams, separated by commas (`ANGRIES, EARINGS, ERASING, ...`). A field search checks the whole field, so in the -INGS example `*INGS` only finds an -INGS word at the end of the list, and `*INGS,*` finds one anywhere else (followed by a comma). 
 
+**Numeric searches (Anki 26.11 and later)**: number fields can be compared with `=`, `<`, `<=`, `>` and `>=`, so you aren't limited to the fixed probability ranges in the tags.
+
+| To find... | Search for |
+| --- | --- |
+| 7s and 8s of probability 351-700 | `Length>=7 Length<=8 ProbSortKey>350 ProbSortKey<=700` |
+| Top 5000 playable multi-anagram 8s | `Length=8 NumAnagrams>=2 PlaySortKey<=5000` |
+| Vowel-heavy 8s | `Length=8 NumVowels>=5` |
+| High-scoring 5s | `Length=5 PointValue>=14` |
+
 To sort the Browser by probability or playability, open **Tools > Manage Note Types**, select the `Anagram Model` note type, click **Fields**, choose `ProbSortKey` (or `PlaySortKey`) and tick **Sort by this field in the browser**. Then sort by the **Sort Field** column.
 
-The Leaves deck's fields are the leave, its value and its value range; the Definitions deck's are the word and its definition.
 
 ### Example: prioritize high-probability bingos and JQXZ words
 
@@ -370,7 +378,8 @@ Say your Main Deck is called `Anagrams`. You want to learn the top 1000 7- and 8
 
 1. **After** importing your Main Deck, click **Create Deck** in Anki and name it `Anagrams::High_Prob_Bingos`. This creates an empty subdeck inside your Main Deck.
 2. Click **Browse** and search for the words that belong in it:
-   `deck:Anagrams (tag:len7::prob::1-1000 OR tag:len8::prob::1-1000)`
+   `deck:Anagrams Length>=7 Length<=8 ProbSortKey<=1000`
+   This uses the [numeric field search](#searching-and-sorting-by-field), so you can change `1000` to any cutoff you like, such as `ProbSortKey<=1500`, or use `PlaySortKey` to pick words by playability instead. On Anki versions before 26.11, use the tags instead: `deck:Anagrams (tag:len7::prob::1-1000 OR tag:len8::prob::1-1000)`.
 3. Select all cards (`Ctrl + A` on Windows or `Cmd + A` on macOS), right-click them, and click **Change Deck**. Choose `Anagrams::High_Prob_Bingos`.
 4. Repeat steps 1-3 for a subdeck called `Anagrams::JQXZ_words`, using the search:
    `deck:Anagrams -deck:Anagrams::High_Prob_Bingos tag:len*::jqxz`
